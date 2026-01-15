@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulation Results - OneDTS SpectraSim</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .results-container {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-lg);
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            box-shadow: var(--shadow-md);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-lg);
+            margin-bottom: var(--space-lg);
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            box-shadow: var(--shadow-md);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: var(--space-sm);
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-success .stat-value { color: var(--success); }
+        .stat-danger .stat-value { color: var(--error); }
+        .stat-warning .stat-value { color: var(--warning); }
+        .stat-info .stat-value { color: var(--secondary); }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: var(--space-lg);
+            margin-bottom: var(--space-lg);
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            box-shadow: var(--shadow-md);
+        }
+
+        .chart-placeholder {
+            height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f8f9fa;
+            border-radius: var(--radius-md);
+            color: #6c757d;
+        }
+
+        .results-table-container {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            box-shadow: var(--shadow-md);
+        }
+
+        .filters-bar {
+            display: flex;
+            gap: var(--space-md);
+            margin-bottom: var(--space-lg);
+            padding: var(--space-md);
+            background: #f8f9fa;
+            border-radius: var(--radius-md);
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .results-table th,
+        .results-table td {
+            padding: var(--space-md);
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .results-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: var(--primary);
+            position: sticky;
+            top: 0;
+        }
+
+        .status-badge {
+            padding: var(--space-xs) var(--space-sm);
+            border-radius: var(--radius-sm);
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-passed {
+            background: rgba(40, 167, 69, 0.1);
+            color: var(--success);
+        }
+
+        .status-failed {
+            background: rgba(220, 53, 69, 0.1);
+            color: var(--error);
+        }
+
+        .status-running {
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--secondary);
+        }
+
+        .status-skipped {
+            background: rgba(108, 117, 125, 0.1);
+            color: #6c757d;
+        }
+
+        .test-details {
+            background: #f8f9fa;
+            border-radius: var(--radius-md);
+            padding: var(--space-md);
+            margin-top: var(--space-sm);
+        }
+
+        .apdu-result {
+            margin-bottom: var(--space-sm);
+            padding: var(--space-sm);
+            background: white;
+            border-radius: var(--radius-sm);
+            border-left: 4px solid #e9ecef;
+        }
+
+        .apdu-result.success {
+            border-left-color: var(--success);
+        }
+
+        .apdu-result.failed {
+            border-left-color: var(--error);
+        }
+
+        .export-options {
+            display: flex;
+            gap: var(--space-sm);
+            margin-top: var(--space-lg);
+            justify-content: flex-end;
+        }
+
+        .btn-outline {
+            background: white;
+            border: 1px solid #dee2e6;
+            color: var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: #f8f9fa;
+            border-color: var(--secondary);
+        }
+
+        .detail-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            width: 90%;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: var(--space-lg);
+            padding-bottom: var(--space-md);
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+        <div class="header-background">
+            <div class="grid-pattern"></div>
+            <div class="gradient-overlay"></div>
+        </div>
+        <div class="header-content">
+            <h1 class="app-title">Simulation Results & Analytics</h1>
+            <p class="app-subtitle">Comprehensive analysis of test execution results</p>
+        </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="/" class="nav-item">Dashboard</a>
+            <a href="/campaign" class="nav-item">Simulation Campaign</a>
+            <a href="/manual" class="nav-item">Command Explorer</a>
+            <a href="/inapp" class="nav-item">SDK Sandbox</a>
+            <a href="/results" class="nav-item active">Results</a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="results-container">
+            <!-- Results Header -->
+            <div class="results-header">
+                <div>
+                    <h2 class="card-title">Test Results Overview</h2>
+                    <p id="results-summary">Loading results data...</p>
+                </div>
+                <div class="btn-group">
+                    <button id="refresh-results" class="btn btn-primary">
+                        Refresh Results
+                    </button>
+                    <button id="export-all" class="btn btn-outline">
+                        Export All
+                    </button>
+                </div>
+            </div>
+
+            <!-- Statistics Cards -->
+            <div class="stats-grid">
+                <div class="stat-card stat-success">
+                    <div id="passed-count" class="stat-value">0</div>
+                    <div class="stat-label">Passed Tests</div>
+                </div>
+                <div class="stat-card stat-danger">
+                    <div id="failed-count" class="stat-value">0</div>
+                    <div class="stat-label">Failed Tests</div>
+                </div>
+                <div class="stat-card stat-warning">
+                    <div id="skipped-count" class="stat-value">0</div>
+                    <div class="stat-label">Skipped Tests</div>
+                </div>
+                <div class="stat-card stat-info">
+                    <div id="success-rate" class="stat-value">0%</div>
+                    <div class="stat-label">Success Rate</div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="charts-container">
+                <div class="chart-card">
+                    <h3 class="card-title">Test Execution Trends</h3>
+                    <div class="chart-placeholder">
+                        <canvas id="trends-chart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="card-title">Status Distribution</h3>
+                    <div class="chart-placeholder">
+                        <canvas id="distribution-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Table -->
+            <div class="results-table-container">
+                <h3 class="card-title">Detailed Test Results</h3>
+
+                <!-- Filters -->
+                <div class="filters-bar">
+                    <div class="filter-group">
+                        <label class="form-label">Campaign:</label>
+                        <select id="filter-campaign" class="form-input" style="min-width: 180px;">
+                            <option value="">All Campaigns</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="form-label">Status:</label>
+                        <select id="filter-status" class="form-input" style="min-width: 120px;">
+                            <option value="">All Status</option>
+                            <option value="passed">Passed</option>
+                            <option value="failed">Failed</option>
+                            <option value="skipped">Skipped</option>
+                            <option value="running">Running</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="form-label">Card Image:</label>
+                        <select id="filter-card" class="form-input" style="min-width: 150px;">
+                            <option value="">All Cards</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="form-label">Date Range:</label>
+                        <input type="date" id="filter-date-from" class="form-input">
+                        <span>to</span>
+                        <input type="date" id="filter-date-to" class="form-input">
+                    </div>
+                    <button id="apply-filters" class="btn btn-primary">
+                        Apply Filters
+                    </button>
+                    <button id="clear-filters" class="btn btn-outline">
+                        Clear
+                    </button>
+                </div>
+
+                <!-- Results Table -->
+                <div style="max-height: 600px; overflow-y: auto;">
+                    <table class="results-table" id="results-table">
+                        <thead>
+                        <tr>
+                            <th>Campaign</th>
+                            <th>Test Name</th>
+                            <th>Card Image</th>
+                            <th>Status</th>
+                            <th>Start Time</th>
+                            <th>Duration</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody id="results-tbody">
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: var(--space-xl);">
+                                <div class="loading">Loading test results...</div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Export Options -->
+                <div class="export-options">
+                    <button id="export-json" class="btn btn-outline">
+                        Export as JSON
+                    </button>
+                    <button id="export-csv" class="btn btn-outline">
+                        Export as CSV
+                    </button>
+                    <button id="export-pdf" class="btn btn-outline">
+                        Export as PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Detail Modal -->
+<div id="detail-modal" class="detail-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modal-title">Test Details</h3>
+            <button class="modal-close" id="modal-close">&times;</button>
+        </div>
+        <div id="modal-body">
+            <!-- Dynamic content will be loaded here -->
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+    // Global state
+    let appState = {
+        results: [],
+        filteredResults: [],
+        charts: {},
+        filters: {
+            status: '',
+            card: '',
+            dateFrom: '',
+            dateTo: ''
+        }
+    };
+
+    // DOM elements
+    const resultsSummary = document.getElementById('results-summary');
+    const passedCount = document.getElementById('passed-count');
+    const failedCount = document.getElementById('failed-count');
+    const skippedCount = document.getElementById('skipped-count');
+    const successRate = document.getElementById('success-rate');
+    const resultsTbody = document.getElementById('results-tbody');
+    const filterCampaign = document.getElementById('filter-campaign');
+    const filterStatus = document.getElementById('filter-status');
+    const filterCard = document.getElementById('filter-card');
+    const filterDateFrom = document.getElementById('filter-date-from');
+    const filterDateTo = document.getElementById('filter-date-to');
+    const applyFiltersBtn = document.getElementById('apply-filters');
+    const clearFiltersBtn = document.getElementById('clear-filters');
+    const refreshResultsBtn = document.getElementById('refresh-results');
+    const exportAllBtn = document.getElementById('export-all');
+    const exportJsonBtn = document.getElementById('export-json');
+    const exportCsvBtn = document.getElementById('export-csv');
+    const exportPdfBtn = document.getElementById('export-pdf');
+    const detailModal = document.getElementById('detail-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalBody = document.getElementById('modal-body');
+    const modalClose = document.getElementById('modal-close');
+
+    // Initialize application
+    document.addEventListener('DOMContentLoaded', function() {
+        loadCampaignNames();
+        loadResults();
+        setupEventListeners();
+        setupCharts();
+        setupSocketListeners();  // Add socket.io listeners
+    });
+
+    async function loadCampaignNames() {
+        try {
+            const response = await fetch('/api/campaign_names');
+            const data = await response.json();
+            const names = data.campaign_names || [];
+            
+            filterCampaign.innerHTML = '<option value="">All Campaigns</option>';
+            names.forEach(name => {
+                const option = document.createElement('option');
+                option.value = name;
+                option.textContent = name;
+                filterCampaign.appendChild(option);
+            });
+        } catch (error) {
+            console.error('Error loading campaign names:', error);
+        }
+    }
+
+    // Socket.io setup for real-time updates
+    const socket = io();
+
+    function setupSocketListeners() {
+        // Listen for test completion events (both event names for compatibility)
+        function handleTestResult(data) {
+            console.log('Test result received:', data);
+            // Check if already exists to avoid duplicates
+            const exists = appState.results.some(r => 
+                r.test_name === data.test_name && 
+                r.start_time === data.start_time
+            );
+            if (!exists) {
+                appState.results.unshift({
+                    test_name: data.test_name,
+                    card_image: data.card_image,
+                    status: data.status,
+                    timestamp: data.end_time || new Date().toISOString(),
+                    start_time: data.start_time,
+                    duration: calculateDuration(data.start_time, data.end_time),
+                    apdu_results: data.apdu_results || []
+                });
+                updateSummary();
+                applyFilters();
+                updateCharts();
+            }
+        }
+        
+        socket.on('test_completed', handleTestResult);
+        socket.on('test_result', handleTestResult);
+
+        // Listen for campaign completion
+        socket.on('campaign_status', function(data) {
+            if (data.status === 'completed' && data.summary) {
+                console.log('Campaign completed:', data.summary);
+                appState.summary = data.summary;
+                updateSummary();
+                loadResults();  // Refresh full results
+            }
+        });
+    }
+
+    function calculateDuration(start, end) {
+        if (!start || !end) return 'N/A';
+        try {
+            const diff = new Date(end) - new Date(start);
+            return `${(diff / 1000).toFixed(2)}s`;
+        } catch {
+            return 'N/A';
+        }
+    }
+
+    function setupEventListeners() {
+        refreshResultsBtn.addEventListener('click', loadResults);
+        applyFiltersBtn.addEventListener('click', applyFilters);
+        clearFiltersBtn.addEventListener('click', clearFilters);
+        modalClose.addEventListener('click', closeModal);
+
+        exportAllBtn.addEventListener('click', exportAllResults);
+        exportJsonBtn.addEventListener('click', () => exportResults('json'));
+        exportCsvBtn.addEventListener('click', () => exportResults('csv'));
+        exportPdfBtn.addEventListener('click', () => exportResults('pdf'));
+
+        // Close modal when clicking outside
+        detailModal.addEventListener('click', function(e) {
+            if (e.target === detailModal) {
+                closeModal();
+            }
+        });
+    }
+
+    async function loadResults() {
+        try {
+            resultsTbody.innerHTML = `
+                <tr>
+                    <td colspan="7" style="text-align: center; padding: var(--space-xl);">
+                        <div class="loading">Loading test results...</div>
+                    </td>
+                </tr>
+            `;
+
+            const response = await fetch('/api/results');
+            const data = await response.json();
+
+            appState.results = data.results || [];
+            appState.summary = data.summary || {};
+
+            updateSummary();
+            updateFilters();
+            applyFilters();
+            updateCharts();
+
+        } catch (error) {
+            resultsTbody.innerHTML = `
+                <tr>
+                    <td colspan="7" style="text-align: center; padding: var(--space-xl); color: var(--error);">
+                        Error loading results: ${error.message}
+                    </td>
+                </tr>
+            `;
+        }
+    }
+
+    function updateSummary() {
+        // Calculate from actual results if summary not provided
+        let summary = appState.summary;
+        
+        if (!summary || !summary.total_tests) {
+            // Calculate from results array
+            const total = appState.results.length;
+            const passed = appState.results.filter(r => r.status === 'passed').length;
+            const failed = appState.results.filter(r => r.status === 'failed').length;
+            const skipped = appState.results.filter(r => r.status === 'skipped').length;
+            
+            summary = {
+                total_tests: total,
+                passed_tests: passed,
+                failed_tests: failed,
+                skipped_tests: skipped
+            };
+            appState.summary = summary;  // Update state
+        }
+        
+        const total = summary.total_tests || 0;
+        const passed = summary.passed_tests || 0;
+        const failed = summary.failed_tests || 0;
+        const skipped = summary.skipped_tests || 0;
+        const rate = total > 0 ? Math.round((passed / total) * 100) : 0;
+
+        passedCount.textContent = passed;
+        failedCount.textContent = failed;
+        skippedCount.textContent = skipped;
+        successRate.textContent = `${rate}%`;
+
+        resultsSummary.textContent = `Showing ${total} test executions with ${rate}% success rate`;
+    }
+
+    function updateFilters() {
+        // Get unique card images
+        const cardImages = [...new Set(appState.results.map(r => r.card_image))];
+        filterCard.innerHTML = '<option value="">All Cards</option>';
+        cardImages.forEach(card => {
+            const option = document.createElement('option');
+            option.value = card;
+            option.textContent = card;
+            filterCard.appendChild(option);
+        });
+
+        // Set default date range (last 7 days)
+        const today = new Date();
+        const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+        filterDateFrom.value = weekAgo.toISOString().split('T')[0];
+        filterDateTo.value = today.toISOString().split('T')[0];
+    }
+
+    function applyFilters() {
+        const campaignFilter = filterCampaign.value;
+        const statusFilter = filterStatus.value;
+        const cardFilter = filterCard.value;
+        const dateFrom = filterDateFrom.value;
+        const dateTo = filterDateTo.value;
+
+        appState.filteredResults = appState.results.filter(result => {
+            // Campaign filter
+            if (campaignFilter && result.campaign_name !== campaignFilter) {
+                return false;
+            }
+
+            // Status filter
+            if (statusFilter && result.status !== statusFilter) {
+                return false;
+            }
+
+            // Card filter
+            if (cardFilter && result.card_image !== cardFilter) {
+                return false;
+            }
+
+            // Date filter
+            if (dateFrom && result.start_time) {
+                const startDate = new Date(result.start_time).toISOString().split('T')[0];
+                if (startDate < dateFrom) return false;
+            }
+
+            if (dateTo && result.start_time) {
+                const startDate = new Date(result.start_time).toISOString().split('T')[0];
+                if (startDate > dateTo) return false;
+            }
+
+            return true;
+        });
+
+        displayResults();
+    }
+
+    function clearFilters() {
+        filterCampaign.value = '';
+        filterStatus.value = '';
+        filterCard.value = '';
+
+        const today = new Date();
+        const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+        filterDateFrom.value = weekAgo.toISOString().split('T')[0];
+        filterDateTo.value = today.toISOString().split('T')[0];
+
+        applyFilters();
+    }
+
+    function displayResults() {
+        if (appState.filteredResults.length === 0) {
+            resultsTbody.innerHTML = `
+                <tr>
+                    <td colspan="7" style="text-align: center; padding: var(--space-xl); color: #6c757d;">
+                        No test results found matching the current filters
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        let html = '';
+        appState.filteredResults.forEach((result, index) => {
+            const startTime = result.start_time ? new Date(result.start_time).toLocaleString() : '-';
+
+            // Calculate duration
+            let duration = '-';
+            if (result.start_time && result.end_time) {
+                const start = new Date(result.start_time);
+                const end = new Date(result.end_time);
+                const diffMs = end - start;
+                duration = `${(diffMs / 1000).toFixed(2)}s`;
+            }
+            
+            const campaignName = result.campaign_name || 'Unknown';
+
+            html += `
+                <tr>
+                    <td>
+                        <span style="font-size: 0.8rem; color: #495057; background: #e9ecef; padding: 2px 6px; border-radius: 4px;">${campaignName}</span>
+                    </td>
+                    <td>
+                        <strong>${result.test_name}</strong>
+                        ${result.error ? `<div style="color: var(--error); font-size: 0.875rem;">${result.error}</div>` : ''}
+                    </td>
+                    <td>${result.card_image}</td>
+                    <td>
+                        <span class="status-badge status-${result.status}">
+                            ${result.status}
+                        </span>
+                    </td>
+                    <td style="font-size: 0.85rem;">${startTime}</td>
+                    <td>${duration}</td>
+                    <td>
+                        <button class="btn btn-outline" onclick="showTestDetails(${index})" style="padding: var(--space-xs) var(--space-sm); font-size: 0.875rem;">
+                            Details
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+
+        resultsTbody.innerHTML = html;
+    }
+
+    function showTestDetails(index) {
+        const result = appState.filteredResults[index];
+        modalTitle.textContent = `Test Details: ${result.test_name}`;
+
+        let detailsHtml = `
+            <div class="test-details">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); margin-bottom: var(--space-lg);">
+                    <div>
+                        <strong>Test Name:</strong> ${result.test_name}<br>
+                        <strong>Card Image:</strong> ${result.card_image}<br>
+                        <strong>Status:</strong> <span class="status-badge status-${result.status}">${result.status}</span>
+                    </div>
+                    <div>
+                        <strong>Start Time:</strong> ${result.start_time ? new Date(result.start_time).toLocaleString() : '-'}<br>
+                        <strong>End Time:</strong> ${result.end_time ? new Date(result.end_time).toLocaleString() : '-'}<br>
+                        <strong>Duration:</strong> ${result.start_time && result.end_time ? Math.round((new Date(result.end_time) - new Date(result.start_time)) / 1000) + 's' : '-'}
+                    </div>
+                </div>
+        `;
+
+        if (result.error) {
+            detailsHtml += `
+                <div style="background: rgba(220, 53, 69, 0.1); padding: var(--space-md); border-radius: var(--radius-md); margin-bottom: var(--space-lg);">
+                    <strong>Error:</strong> ${result.error}
+                </div>
+            `;
+        }
+
+        if (result.apdu_results && result.apdu_results.length > 0) {
+            detailsHtml += `<h4 style="margin-bottom: var(--space-md);">APDU Execution Details</h4>`;
+            result.apdu_results.forEach(apdu => {
+                const statusClass = apdu.success ? 'success' : 'failed';
+                detailsHtml += `
+                    <div class="apdu-result ${statusClass}">
+                        <div><strong>${apdu.command_name}</strong></div>
+                        <div style="font-family: var(--font-mono); font-size: 0.75rem; margin: var(--space-xs) 0;">
+                            <strong>Command:</strong> ${apdu.command}
+                        </div>
+                        ${apdu.response ? `
+                            <div style="font-family: var(--font-mono); font-size: 0.75rem;">
+                                <strong>Response:</strong> ${apdu.response.data || 'No data'} - ${apdu.response.sw} (${apdu.response.sw_desc})
+                            </div>
+                        ` : ''}
+                        ${apdu.error ? `
+                            <div style="color: var(--error); font-size: 0.75rem;">
+                                <strong>Error:</strong> ${apdu.error}
+                            </div>
+                        ` : ''}
+                        <div style="font-size: 0.75rem; color: #6c757d; margin-top: var(--space-xs);">
+                            ${apdu.timestamp ? new Date(apdu.timestamp).toLocaleTimeString() : ''}
+                        </div>
+                    </div>
+                `;
+            });
+        } else {
+            detailsHtml += `<div style="color: #6c757d; text-align: center; padding: var(--space-lg);">No APDU execution details available</div>`;
+        }
+
+        detailsHtml += `</div>`;
+        modalBody.innerHTML = detailsHtml;
+        detailModal.style.display = 'flex';
+    }
+
+    function closeModal() {
+        detailModal.style.display = 'none';
+    }
+
+    function setupCharts() {
+        // Trends chart
+        const trendsCtx = document.getElementById('trends-chart');
+        if (trendsCtx) {
+            appState.charts.trends = new Chart(trendsCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Passed',
+                            data: [],
+                            borderColor: '#28a745',
+                            backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Failed',
+                            data: [],
+                            borderColor: '#dc3545',
+                            backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Test Execution Trends Over Time'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Distribution chart
+        const distributionCtx = document.getElementById('distribution-chart');
+        if (distributionCtx) {
+            appState.charts.distribution = new Chart(distributionCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Passed', 'Failed', 'Skipped'],
+                    datasets: [{
+                        data: [0, 0, 0],
+                        backgroundColor: [
+                            '#28a745',
+                            '#dc3545',
+                            '#6c757d'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    function updateCharts() {
+        if (!appState.results.length) return;
+
+        // Update trends chart (group by date)
+        const resultsByDate = {};
+        appState.results.forEach(result => {
+            if (!result.start_time) return;
+            const date = new Date(result.start_time).toLocaleDateString();
+            if (!resultsByDate[date]) {
+                resultsByDate[date] = { passed: 0, failed: 0 };
+            }
+            if (result.status === 'passed') resultsByDate[date].passed++;
+            if (result.status === 'failed') resultsByDate[date].failed++;
+        });
+
+        const dates = Object.keys(resultsByDate).sort();
+        const passedData = dates.map(date => resultsByDate[date].passed);
+        const failedData = dates.map(date => resultsByDate[date].failed);
+
+        if (appState.charts.trends) {
+            appState.charts.trends.data.labels = dates;
+            appState.charts.trends.data.datasets[0].data = passedData;
+            appState.charts.trends.data.datasets[1].data = failedData;
+            appState.charts.trends.update();
+        }
+
+        // Update distribution chart
+        const passed = appState.results.filter(r => r.status === 'passed').length;
+        const failed = appState.results.filter(r => r.status === 'failed').length;
+        const skipped = appState.results.filter(r => r.status === 'skipped').length;
+
+        if (appState.charts.distribution) {
+            appState.charts.distribution.data.datasets[0].data = [passed, failed, skipped];
+            appState.charts.distribution.update();
+        }
+    }
+
+    async function exportResults(format) {
+        try {
+            const response = await fetch(`/api/export_results?format=${format}`);
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `test-results-${new Date().toISOString().split('T')[0]}.${format}`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        } catch (error) {
+            alert(`Error exporting results: ${error.message}`);
+        }
+    }
+
+    async function exportAllResults() {
+        // Export comprehensive report including charts and summary
+        const reportData = {
+            summary: appState.summary,
+            results: appState.filteredResults,
+            export_time: new Date().toISOString(),
+            filters: appState.filters
+        };
+
+        const blob = new Blob([JSON.stringify(reportData, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `emv-test-report-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    // Make functions available globally for onclick handlers
+    window.showTestDetails = showTestDetails;
+</script>
+</script>
+<script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>

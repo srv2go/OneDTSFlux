@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OneDTS SpectraSim</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+
+    <!-- Reliable Socket.IO -->
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body>
+<div class="app-container">
+    <header class="app-header">
+        <div class="header-background"><div class="grid-pattern"></div><div class="gradient-overlay"></div></div>
+        <div class="header-content">
+            <h1 class="app-title">OneDTS SpectraSim</h1>
+            <p class="app-subtitle">R&D Simulation Platform for Payment Specification Development</p>
+        </div>
+    </header>
+
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="/" class="nav-item active">Dashboard</a>
+            <a href="/campaign" class="nav-item">Simulation Campaign</a>
+            <a href="/manual" class="nav-item">Command Explorer</a>
+            <a href="/inapp" class="nav-item">SDK Sandbox</a>
+            <a href="/results" class="nav-item">Results</a>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="dashboard-grid">
+
+            <!-- System Status -->
+            <div class="card status-card">
+                <h2 class="card-title">System Status</h2>
+                <div class="status-grid">
+                    <div class="status-item">
+                        <span class="status-label">Application</span>
+                        <span class="status-value running" id="app-status">Running</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">PC/SC Readers</span>
+                        <span class="status-value" id="reader-count">0</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">Active Campaign</span>
+                        <span class="status-value" id="campaign-status">None</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Manifest Upload -->
+            <div class="card manifest-card">
+                <h2 class="card-title">Card Manifest Management</h2>
+
+                <div class="upload-zone" id="upload-zone">
+                    <div class="upload-content">
+                        <svg class="upload-icon" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <h3>Upload Card Manifest</h3>
+                        <p>Drag & drop your JSON manifest file or click to browse</p>
+                        <input type="file" id="manifest-file" accept=".json" hidden>
+                        <button class="btn btn-primary" id="select-file-btn">Select File</button>
+                    </div>
+                </div>
+
+                <div class="manifest-info hidden" id="manifest-info">
+                    <h3>Manifest Summary</h3>
+                    <div class="status-grid">
+                        <div class="status-item">
+                            <span class="status-label">Card Images</span>
+                            <span id="card-images-count">0</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">Test Cases</span>
+                            <span id="test-cases-count">0</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">Total APDUs</span>
+                            <span id="total-apdus">0</span>
+                        </div>
+                    </div>
+                    <button class="btn btn-secondary" id="reset-upload">Upload New Manifest</button>
+                </div>
+            </div>
+
+            <!-- Readers List -->
+            <div class="card readers-card">
+                <h2 class="card-title">PC/SC Readers</h2>
+                <div id="readers-list">
+                    <div class="loading">Scanning for readers...</div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<script>
+    const socket = io('http://127.0.0.1:8888', { transports: ['websocket', 'polling'] });
+
+    const els = {
+        uploadZone: document.getElementById('upload-zone'),
+        manifestInfo: document.getElementById('manifest-info'),
+        fileInput: document.getElementById('manifest-file'),
+        selectBtn: document.getElementById('select-file-btn'),
+        resetBtn: document.getElementById('reset-upload'),
+        readerCount: document.getElementById('reader-count'),
+        campaignStatus: document.getElementById('campaign-status'),
+        readersList: document.getElementById('readers-list')
+    };
+
+    // Load readers on page load
+    async function loadReaders() {
+        try {
+            const res = await fetch('/api/readers');
+            const data = await res.json();
+            
+            if (data.readers && data.readers.length > 0) {
+                els.readerCount.textContent = data.readers.length;
+                els.readersList.innerHTML = data.readers.map((r, idx) => `
+                    <div class="reader-item" style="padding:1rem; border-bottom:1px solid #eee;">
+                        <strong>${idx}: ${r.name || r}</strong><br>
+                        <small style="color:#6c757d">Ready</small>
+                    </div>
+                `).join('');
+            } else {
+                els.readerCount.textContent = '0';
+                els.readersList.innerHTML = '<div style="padding:2rem; color:#999; text-align:center;">No readers detected<br><small>Connect a PC/SC reader or use simulated readers</small></div>';
+            }
+        } catch (err) {
+            console.error('Failed to load readers:', err);
+            els.readersList.innerHTML = '<div style="padding:2rem; color:#dc3545; text-align:center;">Error loading readers</div>';
+        }
+    }
+
+    // Load status
+    async function loadStatus() {
+        try {
+            const res = await fetch('/api/status');
+            const data = await res.json();
+            
+            if (data.readers) {
+                els.readerCount.textContent = data.readers.length || 0;
+            }
+            
+            if (data.active_campaign) {
+                els.campaignStatus.textContent = 'Active';
+                els.campaignStatus.classList.add('running');
+            } else {
+                els.campaignStatus.textContent = 'None';
+                els.campaignStatus.classList.remove('running');
+            }
+        } catch (err) {
+            console.error('Failed to load status:', err);
+        }
+    }
+
+    // Update status from backend (real-time via socketio)
+    socket.on('status', (data) => {
+        if (data.readers !== undefined) {
+            els.readerCount.textContent = data.readers?.length || 0;
+        }
+        
+        if (data.active_campaign !== undefined) {
+            if (data.active_campaign) {
+                els.campaignStatus.textContent = 'Active';
+                els.campaignStatus.classList.add('running');
+            } else {
+                els.campaignStatus.textContent = 'None';
+                els.campaignStatus.classList.remove('running');
+            }
+        }
+    });
+
+    // Readers update event
+    socket.on('readers_update', (readers) => {
+        if (!readers || readers.length === 0) {
+            els.readersList.innerHTML = '<div style="padding:2rem; color:#999; text-align:center;">No readers detected</div>';
+            els.readerCount.textContent = '0';
+            return;
+        }
+        
+        els.readerCount.textContent = readers.length;
+        els.readersList.innerHTML = readers.map((r, idx) => `
+            <div class="reader-item" style="padding:1rem; border-bottom:1px solid #eee;">
+                <strong>${idx}: ${r.name || r}</strong><br>
+                <small style="color:${r.card_present ? '#28a745' : '#6c757d'}">
+                    ${r.card_present ? '✓ Card Present' : 'Ready'}
+                </small>
+            </div>
+        `).join('');
+    });
+
+    // Upload manifest
+    async function uploadManifest(file) {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            const res = await fetch('/api/upload_manifest', { method: 'POST', body: formData });
+            const data = await res.json();
+
+            if (!data.success) throw new Error(data.error || 'Upload failed');
+
+            document.getElementById('card-images-count').textContent = data.summary.generation_info?.total_card_images || 0;
+            document.getElementById('test-cases-count').textContent = data.summary.total_test_cases || 0;
+            document.getElementById('total-apdus').textContent = data.summary.total_apdus || 0;
+
+            els.uploadZone.classList.add('hidden');
+            els.manifestInfo.classList.remove('hidden');
+
+            alert('Manifest uploaded successfully! Page will reload...');
+            setTimeout(() => location.reload(), 1000);
+
+        } catch (err) {
+            alert('Upload failed: ' + err.message);
+        }
+    }
+
+    // Drag & drop + click
+    els.selectBtn.onclick = () => els.fileInput.click();
+    els.fileInput.onchange = e => e.target.files[0] && uploadManifest(e.target.files[0]);
+
+    els.uploadZone.ondragover = e => { e.preventDefault(); els.uploadZone.style.background = '#f0f8ff'; };
+    els.uploadZone.ondragleave = () => els.uploadZone.style.background = '';
+    els.uploadZone.ondrop = e => {
+        e.preventDefault();
+        els.uploadZone.style.background = '';
+        if (e.dataTransfer.files[0]) uploadManifest(e.dataTransfer.files[0]);
+    };
+
+    els.resetBtn.onclick = () => {
+        els.uploadZone.classList.remove('hidden');
+        els.manifestInfo.classList.add('hidden');
+    };
+
+    // Initial load
+    loadReaders();
+    loadStatus();
+    
+    // Poll for updates every 10 seconds
+    setInterval(loadReaders, 10000);
+    setInterval(loadStatus, 10000);
+
+    console.log('Dashboard loaded - waiting for server...');
+</script>
+</body>
+</html>

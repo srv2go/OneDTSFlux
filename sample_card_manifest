@@ -1,0 +1,180 @@
+{
+  "generation_info": {
+    "timestamp": "2024-11-20T10:30:00Z",
+    "total_card_images": 3,
+    "total_test_cases": 6,
+    "total_apdus": 18,
+    "generator": "EMV Testing Platform v1.0",
+    "version": "1.0"
+  },
+  "card_manifest": {
+    "Card_image_Visa_Credit_001": {
+      "test_cases": [
+        {
+          "test_name": "ARQC_Validation_1",
+          "card_image": "Card_image_Visa_Credit_001",
+          "apdu_sequence": [
+            {
+              "name": "SELECT PPSE",
+              "apdu": "00A404000E325041592E5359532E444446303100"
+            },
+            {
+              "name": "SELECT AID",
+              "apdu": "00A4040007A000000003101000"
+            },
+            {
+              "name": "GPO command",
+              "apdu": "80A8000002830000"
+            }
+          ],
+          "log_source": "manual",
+          "file_size": 1024,
+          "parse_timestamp": "2024-11-20T10:30:00Z"
+        },
+        {
+          "test_name": "ARQC_Validation_2",
+          "card_image": "Card_image_Visa_Credit_001",
+          "apdu_sequence": [
+            {
+              "name": "SELECT PPSE",
+              "apdu": "00A404000E325041592E5359532E444446303100"
+            },
+            {
+              "name": "SELECT AID",
+              "apdu": "00A4040007A000000003101000"
+            },
+            {
+              "name": "READ RECORD",
+              "apdu": "00B2010C00"
+            }
+          ],
+          "log_source": "manual",
+          "file_size": 1024,
+          "parse_timestamp": "2024-11-20T10:30:00Z"
+        }
+      ],
+      "metadata": {
+        "total_test_cases": 2,
+        "total_apdus": 6,
+        "card_image_name": "Card_image_Visa_Credit_001",
+        "first_seen": "2024-11-20T10:30:00Z",
+        "last_updated": "2024-11-20T10:30:00Z",
+        "description": "Standard Visa card with basic EMV functionality",
+        "card_type": "Visa Credit",
+        "issuer": "Test Bank 001"
+      }
+    },
+    "Card_image_Mastercard_Debit_002": {
+      "test_cases": [
+        {
+          "test_name": "Mastercard_ARQC_1",
+          "card_image": "Card_image_Mastercard_Debit_002",
+          "apdu_sequence": [
+            {
+              "name": "SELECT PPSE",
+              "apdu": "00A404000E325041592E5359532E444446303100"
+            },
+            {
+              "name": "SELECT AID",
+              "apdu": "00A4040007A000000004101000"
+            },
+            {
+              "name": "GPO command",
+              "apdu": "80A8000002830000"
+            }
+          ],
+          "log_source": "manual",
+          "file_size": 1024,
+          "parse_timestamp": "2024-11-20T10:30:00Z"
+        },
+        {
+          "test_name": "Mastercard_ARQC_2",
+          "card_image": "Card_image_Mastercard_Debit_002",
+          "apdu_sequence": [
+            {
+              "name": "SELECT PPSE",
+              "apdu": "00A404000E325041592E5359532E444446303100"
+            },
+            {
+              "name": "SELECT AID",
+              "apdu": "00A4040007A000000004101000"
+            },
+            {
+              "name": "GET DATA",
+              "apdu": "80CA9F3600"
+            }
+          ],
+          "log_source": "manual",
+          "file_size": 1024,
+          "parse_timestamp": "2024-11-20T10:30:00Z"
+        }
+      ],
+      "metadata": {
+        "total_test_cases": 2,
+        "total_apdus": 6,
+        "card_image_name": "Card_image_Mastercard_Debit_002",
+        "first_seen": "2024-11-20T10:30:00Z",
+        "last_updated": "2024-11-20T10:30:00Z",
+        "description": "Mastercard with contactless support",
+        "card_type": "Mastercard Debit",
+        "issuer": "Test Bank 002"
+      }
+    },
+    "Card_image_Amex_Premium_003": {
+      "test_cases": [
+        {
+          "test_name": "Amex_ARQC_1",
+          "card_image": "Card_image_Amex_Premium_003",
+          "apdu_sequence": [
+            {
+              "name": "SELECT PPSE",
+              "apdu": "00A404000E325041592E5359532E444446303100"
+            },
+            {
+              "name": "SELECT AID",
+              "apdu": "00A4040007A000000025101000"
+            },
+            {
+              "name": "GPO command",
+              "apdu": "80A8000002830000"
+            }
+          ],
+          "log_source": "manual",
+          "file_size": 1024,
+          "parse_timestamp": "2024-11-20T10:30:00Z"
+        },
+        {
+          "test_name": "Amex_ARQC_2",
+          "card_image": "Card_image_Amex_Premium_003",
+          "apdu_sequence": [
+            {
+              "name": "SELECT PPSE",
+              "apdu": "00A404000E325041592E5359532E444446303100"
+            },
+            {
+              "name": "SELECT AID",
+              "apdu": "00A4040007A000000025101000"
+            },
+            {
+              "name": "READ RECORD",
+              "apdu": "00B2021400"
+            }
+          ],
+          "log_source": "manual",
+          "file_size": 1024,
+          "parse_timestamp": "2024-11-20T10:30:00Z"
+        }
+      ],
+      "metadata": {
+        "total_test_cases": 2,
+        "total_apdus": 6,
+        "card_image_name": "Card_image_Amex_Premium_003",
+        "first_seen": "2024-11-20T10:30:00Z",
+        "last_updated": "2024-11-20T10:30:00Z",
+        "description": "American Express card with EMV chip",
+        "card_type": "American Express",
+        "issuer": "Test Bank 003"
+      }
+    }
+  }
+}

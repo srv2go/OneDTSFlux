@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Simulation Campaign - OneDTS SpectraSim</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <style>
+    .campaign-container {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: var(--space-lg);
+      height: calc(100vh - 200px);
+    }
+    .campaign-sidebar, .execution-panel {
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+    }
+    .test-case-item {
+      display: flex;
+      align-items: flex-start;
+      padding: var(--space-md);
+      border: 1px solid #e9ecef;
+      border-radius: var(--radius-md);
+      margin-bottom: var(--space-sm);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .test-case-item:hover {
+      border-color: var(--secondary);
+      background: #f8f9fa;
+    }
+    .test-case-item.selected {
+      border-color: var(--secondary);
+      background: rgba(0, 212, 255, 0.05);
+    }
+    .apdu-sequence {
+      margin-top: var(--space-sm);
+      padding-left: var(--space-lg);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: #495057;
+    }
+    .real-time-log {
+      background: var(--primary);
+      color: #00ff00;
+      font-family: var(--font-mono);
+      padding: var(--space-md);
+      border-radius: var(--radius-md);
+      height: 300px;
+      overflow-y: auto;
+      margin-top: var(--space-lg);
+    }
+    .log-entry {
+      margin-bottom: var(--space-xs);
+      line-height: 1.4;
+    }
+    .log-timestamp {
+      color: #6c757d;
+    }
+    .log-error {
+      color: #dc3545;
+    }
+    .log-success {
+      color: #28a745;
+    }
+    .btn-group {
+      display: flex;
+      gap: var(--space-sm);
+    }
+    .btn-success {
+      background: var(--success);
+      color: white;
+    }
+    .btn-danger {
+      background: var(--error);
+      color: white;
+    }
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #e9ecef;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin-top: var(--space-sm);
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--secondary);
+      transition: width 0.3s ease;
+    }
+    
+    /* Wizard Modal Styles */
+    .wizard-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 10000;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .wizard-content {
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: 0;
+      max-width: 650px;
+      width: 90%;
+      max-height: 90vh; /* Limit height to 90% of viewport */
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+      animation: slideInScale 0.3s ease;
+    }
+    
+    .wizard-header {
+      padding: var(--space-xl) var(--space-xl) var(--space-md);
+      border-bottom: 2px solid var(--secondary);
+      flex-shrink: 0; /* Don't shrink header */
+    }
+    
+    .wizard-body {
+      padding: var(--space-lg) var(--space-xl);
+      overflow-y: auto; /* Enable scrolling for body content */
+      flex-grow: 1; /* Take available space */
+    }
+    
+    /* Custom scrollbar for wizard body */
+    .wizard-body::-webkit-scrollbar {
+      width: 8px;
+    }
+    
+    .wizard-body::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 4px;
+    }
+    
+    .wizard-body::-webkit-scrollbar-thumb {
+      background: var(--secondary);
+      border-radius: 4px;
+    }
+    
+    .wizard-body::-webkit-scrollbar-thumb:hover {
+      background: #00a3cc;
+    }
+    
+    .wizard-footer {
+      padding: var(--space-md) var(--space-xl) var(--space-xl);
+      border-top: 1px solid #e9ecef;
+      flex-shrink: 0; /* Keep footer at bottom */
+      background: white;
+      border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+      display: flex;
+      gap: var(--space-sm);
+      justify-content: flex-end;
+    }
+    
+    .wizard-footer .btn {
+      min-width: 120px;
+      padding: var(--space-sm) var(--space-lg);
+      font-weight: 600;
+    }
+    
+    @keyframes slideInScale {
+      from {
+        transform: scale(0.9);
+        opacity: 0;
+      }
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+    
+    .wizard-header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    
+    .wizard-icon {
+      width: 48px;
+      height: 48px;
+      background: var(--secondary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 24px;
+      font-weight: bold;
+    }
+    
+    .wizard-title {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+    
+    .wizard-step {
+      margin-bottom: var(--space-lg);
+    }
+    
+    .wizard-step-title {
+      font-weight: 600;
+      margin-bottom: var(--space-sm);
+      color: var(--primary);
+    }
+    
+    .wizard-step-description {
+      color: #6c757d;
+      line-height: 1.6;
+    }
+    
+    .wizard-instructions {
+      background: #f8f9fa;
+      border-left: 4px solid var(--secondary);
+      padding: var(--space-md);
+      border-radius: var(--radius-md);
+      margin: var(--space-md) 0;
+    }
+    
+    .wizard-instructions ol {
+      margin: var(--space-sm) 0 0 var(--space-lg);
+      padding: 0;
+    }
+    
+    .wizard-instructions li {
+      margin-bottom: var(--space-sm);
+    }
+    
+    .wizard-progress {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin: var(--space-lg) 0;
+    }
+    
+    .wizard-progress-step {
+      flex: 1;
+      height: 4px;
+      background: #e9ecef;
+      border-radius: 2px;
+      position: relative;
+    }
+    
+    .wizard-progress-step.active {
+      background: var(--secondary);
+    }
+    
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #f3f3f3;
+      border-top: 2px solid var(--secondary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-background">
+      <div class="grid-pattern"></div>
+      <div class="gradient-overlay"></div>
+    </div>
+    <div class="header-content">
+      <h1 class="app-title">Simulation Campaign</h1>
+      <p class="app-subtitle">Configure and execute specification simulation runs</p>
+    </div>
+  </header>
+
+  <!-- Navigation -->
+  <nav class="main-nav">
+    <div class="nav-container">
+      <a href="/" class="nav-item">Dashboard</a>
+      <a href="/campaign" class="nav-item active">Simulation Campaign</a>
+      <a href="/manual" class="nav-item">Command Explorer</a>
+      <a href="/inapp" class="nav-item">SDK Sandbox</a>
+      <a href="/results" class="nav-item">Results</a>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="campaign-container">
+      <!-- Sidebar -->
+      <div class="campaign-sidebar">
+        <h2 class="card-title">Campaign Configuration</h2>
+
+        <div class="form-group">
+          <label for="campaign-name">Campaign Name</label>
+          <input type="text" id="campaign-name" class="form-input" placeholder="e.g., PaymentSDK_v2.1.0_Regression">
+          <small style="color: #6c757d; font-size: 0.75rem;">💡 Tip: Include SDK version for tracking (e.g., "PSDK_3.2.1_UAT", "Release_2024Q4_Cert")</small>
+        </div>
+
+        <div class="form-group">
+          <label for="reader-index">Select Reader</label>
+          <select id="reader-index" class="form-input">
+            <option value="">Loading readers...</option>
+          </select>
+        </div>
+
+        <h3>Test Cases</h3>
+        <div style="display: flex; gap: var(--space-sm); margin-bottom: var(--space-sm);">
+          <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; padding: 6px 12px; border-radius: var(--radius-md); border: 2px solid var(--secondary); background: var(--secondary); color: white;">
+            <input type="radio" name="groupBy" value="category" checked style="display: none;" onchange="changeGrouping('category')">
+            <span id="group-category-label">📁 Category</span>
+          </label>
+          <label style="display: flex; align-items: center; gap: 4px; cursor: pointer; padding: 6px 12px; border-radius: var(--radius-md); border: 2px solid #e9ecef; background: white; color: #495057;">
+            <input type="radio" name="groupBy" value="cardImage" style="display: none;" onchange="changeGrouping('cardImage')">
+            <span id="group-card-label">💳 Card Image</span>
+          </label>
+        </div>
+        <div id="test-cases-list" class="test-cases-list" style="flex: 1; overflow-y: auto; border: 1px solid #e9ecef; border-radius: var(--radius-md); padding: var(--space-sm);">
+          <div class="loading">Loading test cases...</div>
+        </div>
+
+        <div class="btn-group" style="margin-top: var(--space-md);">
+          <button class="btn btn-primary" id="start-campaign">Start Campaign</button>
+          <button class="btn btn-danger" id="stop-campaign" disabled>Stop Campaign</button>
+        </div>
+      </div>
+
+      <!-- Execution Panel -->
+      <div class="execution-panel">
+        <h2 class="card-title">Execution Status</h2>
+        <div class="status-grid">
+          <div class="status-item">
+            <span class="status-label">Status</span>
+            <span class="status-value" id="campaign-status">Idle</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Progress</span>
+            <span class="status-value" id="progress-text">0%</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Tests Completed</span>
+            <span class="status-value" id="progress-detail">0/0</span>
+          </div>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progress-fill" style="width: 0%;"></div>
+        </div>
+
+        <h3>Real-time Log</h3>
+        <div class="real-time-log" id="execution-log"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- PersoBridge Wizard Modal -->
+<div id="wizard-modal" class="wizard-modal">
+  <div class="wizard-content">
+    <div class="wizard-header">
+      <div class="wizard-icon" id="wizard-icon">📱</div>
+      <div style="flex: 1;">
+        <div class="wizard-title" id="wizard-title">Prepare Card Image</div>
+        <div style="font-size: 0.875rem; color: #6c757d;" id="wizard-subtitle"></div>
+        
+        <div class="wizard-progress" id="wizard-progress" style="margin-top: var(--space-md);">
+          <div class="wizard-progress-step active"></div>
+          <div class="wizard-progress-step"></div>
+          <div class="wizard-progress-step"></div>
+          <div class="wizard-progress-step"></div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="wizard-body" id="wizard-body">
+      <!-- Dynamic content will be inserted here -->
+    </div>
+    
+    <div class="wizard-footer">
+      <button class="btn btn-secondary" id="wizard-skip" style="display: none;">Skip</button>
+      <button class="btn btn-primary" id="wizard-action">Next</button>
+    </div>
+  </div>
+</div>
+
+<!-- Include PersoBridge Modal -->
+{% include 'persobridge_modal.html' %}
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+    const socket = io('http://127.0.0.1:8888', {
+        transports: ['websocket', 'polling'],
+        reconnection: true,
+        reconnectionAttempts: 5
+    });
+
+    socket.on('connect', () => {
+        console.log('Connected to Flask-SocketIO');
+    });
+
+    socket.on('connect_error', (err) => {
+        console.warn('Socket connection failed (normal during campaign):', err.message);
+    });
+</script>
+<script>
+    const appState = {
+        allTestCases: [],
+        selectedTests: [],
+        executionLog: [],
+        campaignActive: false,
+        readers: [],
+        groupBy: 'category',  // 'category' or 'cardImage'
+        wizardState: {
+            currentStep: 0,
+            cardImage: null,
+            readerIndex: 0
+        }
+    };
+
+    const campaignName = document.getElementById('campaign-name');
+    const readerIndex = document.getElementById('reader-index');
+    const testCasesList = document.getElementById('test-cases-list');
+    const startCampaignBtn = document.getElementById('start-campaign');
+    const stopCampaignBtn = document.getElementById('stop-campaign');
+    const campaignStatus = document.getElementById('campaign-status');
+    const progressText = document.getElementById('progress-text');
+    const progressDetail = document.getElementById('progress-detail');
+    const progressFill = document.getElementById('progress-fill');
+    const executionLog = document.getElementById('execution-log');
+    
+    // Wizard elements
+    const wizardModal = document.getElementById('wizard-modal');
+    const wizardTitle = document.getElementById('wizard-title');
+    const wizardSubtitle = document.getElementById('wizard-subtitle');
+    const wizardBody = document.getElementById('wizard-body');
+    const wizardAction = document.getElementById('wizard-action');
+    const wizardSkip = document.getElementById('wizard-skip');
+    const wizardIcon = document.getElementById('wizard-icon');
+
+    // Socket Events
+    socket.on('campaign_status', function(data) {
+        updateCampaignStatus(data.status, data.message);
+        addToLog(data.message, data.status);
+    });
+
+    socket.on('test_started', function(data) {
+        addToLog(`Started test: ${data.test_name}`, 'info');
+    });
+
+    socket.on('test_completed', function(data) {
+        addToLog(`Completed test: ${data.test_name} - ${data.status.toUpperCase()}`, data.status === 'passed' ? 'success' : 'error');
+        updateProgress();
+    });
+
+    socket.on('test_result', function(data) {
+        // Can update UI with detailed results if needed
+    });
+
+    socket.on('apdu_log', function(data) {
+        addToLog(data.message, 'info');
+    });
+
+    socket.on('apdu_error', function(data) {
+        addToLog(`APDU Error: ${data.error || data.response?.sw_desc}`, 'error');
+    });
+
+    socket.on('perso_bridge_required', function(data) {
+        // Close any open wizard modals first
+        closeWizard();
+        showPersoBridgeModal(data.card_image, data.message);
+    });
+
+    socket.on('perso_bridge_success', function(data) {
+        addToLog(data.message, 'success');
+        showRemovePhoneStep(data);
+    });
+
+    socket.on('perso_bridge_error', function(data) {
+        addToLog(data.message, 'error');
+        
+        // Show recovery instructions if provided
+        if (data.recovery_instructions && Array.isArray(data.recovery_instructions)) {
+            data.recovery_instructions.forEach(line => {
+                if (line.trim()) addToLog(line, 'info');
+            });
+        }
+        
+        // Close wizard on error so user can retry
+        setTimeout(() => {
+            closeWizard();
+        }, 2000);
+    });
+
+    socket.on('perso_complete_required', function(data) {
+        showPersoCompleteWizard(data);
+    });
+
+    socket.on('card_ready_required', function(data) {
+        // Close PersoBridge modal if still open
+        closePersoBridgeModal();
+        
+        if (data.error && data.retry_options) {
+            // Show retry options dialog
+            showRetryOptionsDialog(data);
+        } else {
+            // Normal card ready prompt
+            showCardReadyWizard(data);
+        }
+    });
+
+    // Initialize
+    loadReaders();
+    loadTestCases();
+    startCampaignBtn.addEventListener('click', startCampaign);
+    stopCampaignBtn.addEventListener('click', stopCampaign);
+
+    async function loadReaders() {
+        try {
+            const res = await fetch('/api/readers');
+            const data = await res.json();
+            appState.readers = data.readers || [];
+            readerIndex.innerHTML = data.readers.length === 0 
+                ? '<option>No readers found</option>'
+                : data.readers.map((r, i) => `<option value="${i}">${r.name} ${r.card_present ? '• Card' : ''}</option>`).join('');
+        } catch (err) {
+            console.error('Error loading readers:', err);
+        }
+    }
+
+    async function loadTestCases() {
+        try {
+            testCasesList.innerHTML = '<div class="loading">Loading test cases...</div>';
+
+            const response = await fetch('/api/test_cases');
+            const data = await response.json();
+
+            if (data.test_cases && Array.isArray(data.test_cases)) {
+                appState.allTestCases = data.test_cases;
+                displayTestCases();
+                addToLog(`Loaded ${data.test_cases.length} test cases`, 'success');
+            } else {
+                throw new Error('No test cases found - please upload a manifest first');
+            }
+
+        } catch (error) {
+            testCasesList.innerHTML = `<div style="color: var(--error); padding: var(--space-lg); text-align: center;">${error.message}</div>`;
+            addToLog(`Error loading test cases: ${error.message}`, 'error');
+        }
+    }
+
+    function toggleCategory(categoryId) {
+        const container = document.getElementById(categoryId);
+        const icon = document.getElementById(`icon-${categoryId}`);
+        if (container.style.display === 'none') {
+            container.style.display = 'block';
+            icon.textContent = '▲';
+        } else {
+            container.style.display = 'none';
+            icon.textContent = '▼';
+        }
+    }
+
+    function changeGrouping(mode) {
+        appState.groupBy = mode;
+        
+        // Update toggle button styles
+        const labels = document.querySelectorAll('label[style*="cursor: pointer"]');
+        labels.forEach(label => {
+            const input = label.querySelector('input[type="radio"]');
+            if (input.value === mode) {
+                label.style.background = 'var(--secondary)';
+                label.style.borderColor = 'var(--secondary)';
+                label.style.color = 'white';
+            } else {
+                label.style.background = 'white';
+                label.style.borderColor = '#e9ecef';
+                label.style.color = '#495057';
+            }
+        });
+        
+        displayTestCases();
+    }
+
+    function displayTestCases() {
+        testCasesList.innerHTML = '';
+
+        if (appState.allTestCases.length === 0) {
+            testCasesList.innerHTML = '<div style="color: #6c757d; padding: var(--space-lg); text-align: center;">No test cases available</div>';
+            return;
+        }
+
+        // Group test cases based on selected mode
+        const grouped = {};
+        appState.allTestCases.forEach(test => {
+            let groupKey;
+            if (appState.groupBy === 'cardImage') {
+                groupKey = test.card_image || 'Unknown Card';
+            } else {
+                groupKey = test.test_name.split('_')[0] || 'Other';
+            }
+            if (!grouped[groupKey]) grouped[groupKey] = [];
+            grouped[groupKey].push(test);
+        });
+
+        // Display grouped test cases with collapsible categories
+        Object.keys(grouped).sort().forEach(groupKey => {
+            const tests = grouped[groupKey];
+            const groupId = `group-${groupKey.replace(/[^a-zA-Z0-9]/g, '')}`;
+            const icon = appState.groupBy === 'cardImage' ? '💳' : '📁';
+            
+            const groupDiv = document.createElement('div');
+            groupDiv.className = 'test-category';
+            groupDiv.innerHTML = `
+                <div class="category-header" onclick="toggleCategory('${groupId}')" style="cursor: pointer; padding: var(--space-md); background: var(--secondary); color: white; border-radius: var(--radius-md); margin-bottom: var(--space-sm); display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <span>${icon}</span> <strong>${groupKey}</strong> <span style="opacity: 0.8;">(${tests.length} tests)</span>
+                    </div>
+                    <div>
+                        <input type="checkbox" onclick="event.stopPropagation(); toggleGroupSelection('${groupKey}')" id="check-${groupId}" style="margin-right: 8px;">
+                        <span id="icon-${groupId}">▼</span>
+                    </div>
+                </div>
+                <div id="${groupId}" class="category-tests" style="display: none; padding-left: var(--space-md);">
+                </div>
+            `;
+            testCasesList.appendChild(groupDiv);
+
+            const testsContainer = document.getElementById(groupId);
+            tests.forEach((test, index) => {
+                const div = document.createElement('div');
+                div.className = 'test-case-item';
+                const secondaryInfo = appState.groupBy === 'cardImage' 
+                    ? `${test.test_name.split('_')[0]}` 
+                    : `${test.card_image || 'Unknown card'}`;
+                div.innerHTML = `
+                <input type="checkbox" data-test="${test.test_name}" data-name="${test.test_name}" data-index="${index}" style="margin-right: var(--space-sm);">
+                <div style="flex: 1;">
+                    <strong>${test.test_name || 'Unnamed Test'}</strong><br>
+                    <small style="color: #6c757d;">${secondaryInfo}</small><br>
+                    <code style="font-size: 0.7rem; color: #495057;">${test.apdu_sequence?.slice(0, 3).map(a => a.name).join(' → ') || 'No sequence'}${test.apdu_sequence?.length > 3 ? '...' : ''}</code>
+                </div>
+            `;
+            
+            const checkbox = div.querySelector('input[type="checkbox"]');
+            // Restore selection state
+            if (appState.selectedTests.includes(test.test_name)) {
+                checkbox.checked = true;
+                div.classList.add('selected');
+            }
+            
+            checkbox.addEventListener('change', (e) => {
+                toggleSelection(test.test_name, e.target.checked);
+                div.classList.toggle('selected', e.target.checked);
+                updateGroupCheckbox(groupKey);
+            });
+            
+            div.addEventListener('click', (e) => {
+                if (e.target.tagName !== 'INPUT') {
+                    checkbox.checked = !checkbox.checked;
+                    toggleSelection(test.test_name, checkbox.checked);
+                    div.classList.toggle('selected', checkbox.checked);
+                    updateGroupCheckbox(groupKey);
+                }
+            });
+            
+            testsContainer.appendChild(div);
+            });
+            
+            // Update group checkbox state based on current selections
+            updateGroupCheckbox(groupKey);
+        });
+    }
+
+    function updateGroupCheckbox(groupKey) {
+        const groupId = `group-${groupKey.replace(/[^a-zA-Z0-9]/g, '')}`;
+        const groupCheckbox = document.getElementById(`check-${groupId}`);
+        if (!groupCheckbox) return;
+        
+        const testsContainer = document.getElementById(groupId);
+        if (!testsContainer) return;
+        
+        const checkboxes = testsContainer.querySelectorAll('input[type="checkbox"]');
+        const checkedCount = Array.from(checkboxes).filter(cb => cb.checked).length;
+        
+        groupCheckbox.checked = checkedCount === checkboxes.length && checkboxes.length > 0;
+        groupCheckbox.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
+    }
+
+    function toggleGroupSelection(groupKey) {
+        const groupId = `group-${groupKey.replace(/[^a-zA-Z0-9]/g, '')}`;
+        const groupCheckbox = document.getElementById(`check-${groupId}`);
+        const testsContainer = document.getElementById(groupId);
+        
+        if (!testsContainer) return;
+        
+        const shouldCheck = groupCheckbox.checked;
+        const checkboxes = testsContainer.querySelectorAll('input[type="checkbox"]');
+        
+        checkboxes.forEach(cb => {
+            const testName = cb.dataset.test;
+            cb.checked = shouldCheck;
+            cb.closest('.test-case-item')?.classList.toggle('selected', shouldCheck);
+            toggleSelection(testName, shouldCheck);
+        });
+    }
+
+    function toggleSelection(name, checked) {
+        if (checked && !appState.selectedTests.includes(name)) {
+            appState.selectedTests.push(name);
+        } else if (!checked) {
+            appState.selectedTests = appState.selectedTests.filter(n => n !== name);
+        }
+        console.log('Selected tests:', appState.selectedTests.length);
+    }
+
+    async function startCampaign() {
+        const rIndex = readerIndex.value;
+        if (rIndex === '') {
+            alert('Please select a reader');
+            return;
+        }
+        if (appState.selectedTests.length === 0) {
+            alert('Please select at least one test case');
+            return;
+        }
+
+        const selected = appState.selectedTests.map(name => 
+            appState.allTestCases.find(t => t.test_name === name)
+        ).filter(Boolean);
+        
+        const config = {
+            reader_index: parseInt(rIndex),
+            tests: selected,
+            campaign_name: campaignName.value.trim() || 'Unnamed Campaign'
+        };
+
+        try {
+            startCampaignBtn.disabled = true;
+            stopCampaignBtn.disabled = false;
+            appState.wizardState.readerIndex = parseInt(rIndex);
+            
+            const res = await fetch('/api/test_campaign', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ campaign: config })
+            });
+            const data = await res.json();
+            
+            if (data.success) {
+                appState.campaignActive = true;
+                addToLog(`Campaign started: ${data.campaign_id}`, 'success');
+            } else {
+                throw new Error(data.error);
+            }
+        } catch (err) {
+            addToLog(`Failed to start: ${err.message}`, 'error');
+            startCampaignBtn.disabled = false;
+            stopCampaignBtn.disabled = true;
+        }
+    }
+
+    async function stopCampaign() {
+        try {
+            await fetch('/api/test_campaign/stop', { method: 'POST' });
+            appState.campaignActive = false;
+            startCampaignBtn.disabled = false;
+            stopCampaignBtn.disabled = true;
+            addToLog('Campaign stopped', 'warning');
+        } catch (err) {
+            addToLog(`Stop error: ${err.message}`, 'error');
+        }
+    }
+
+    function updateCampaignStatus(status, message) {
+        campaignStatus.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+        campaignStatus.className = `status-value ${status}`;
+        if (status === 'completed' || status === 'error') {
+            startCampaignBtn.disabled = false;
+            stopCampaignBtn.disabled = true;
+            appState.campaignActive = false;
+        }
+    }
+
+    function updateProgress() {
+        const total = appState.selectedTests.length;
+        const completed = appState.executionLog.filter(l => l.type === 'test_completed').length;
+        const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+        progressFill.style.width = `${percent}%`;
+        progressText.textContent = `${percent}%`;
+        progressDetail.textContent = `${completed}/${total}`;
+    }
+
+    function addToLog(message, type = 'info') {
+        const timestamp = new Date().toLocaleTimeString();
+        const div = document.createElement('div');
+        div.className = 'log-entry';
+        div.innerHTML = `<span class="log-timestamp">[${timestamp}]</span> <span class="log-${type}">${message}</span>`;
+        executionLog.appendChild(div);
+        executionLog.scrollTop = executionLog.scrollHeight;
+        appState.executionLog.push({ timestamp, message, type });
+        if (type === 'test_completed') updateProgress();
+    }
+
+    // Wizard Functions
+    function showPersoBridgeWizard(data) {
+        appState.wizardState.cardImage = data.card_image;
+        appState.wizardState.currentStep = 0;
+        
+        updateWizardProgress(0);
+        wizardIcon.textContent = '📱';
+        wizardTitle.textContent = 'Setup PersoBridge';
+        wizardSubtitle.textContent = `Card Image: ${data.card_image}`;
+        
+        wizardBody.innerHTML = `
+            <div class="wizard-step">
+                <div class="wizard-step-title">Step 1: Prepare Your Phone</div>
+                <div class="wizard-instructions">
+                    <p><strong>Set PersoBridge as default NFC app:</strong></p>
+                    <ol>
+                        <li>Open <strong>Settings</strong> on your Android phone</li>
+                        <li>Go to <strong>Connected devices</strong> → <strong>Connection preferences</strong></li>
+                        <li>Tap <strong>NFC</strong> (ensure it's ON)</li>
+                        <li>Tap <strong>Contactless payments</strong> or <strong>Default payment app</strong></li>
+                        <li>Select <strong>PersoBridge</strong> from the list</li>
+                    </ol>
+                </div>
+            </div>
+            
+            <div class="wizard-step">
+                <div class="wizard-step-title">Step 2: Ready to Load Profile</div>
+                <div class="wizard-step-description">
+                    Once PersoBridge is set as default, place your phone on the PC/SC reader and click "Start Loading" below.
+                    The platform will send the profile to your phone via NFC.
+                </div>
+            </div>
+        `;
+        
+        wizardAction.textContent = 'Start Loading';
+        wizardAction.onclick = startPersoBridge;
+        wizardSkip.style.display = 'inline-block';
+        wizardSkip.onclick = () => {
+            socket.emit('start_perso_bridge', {
+                card_image: data.card_image,
+                reader_index: appState.wizardState.readerIndex,
+                action: 'skip'
+            });
+            closeWizard();
+        };
+        
+        wizardModal.style.display = 'flex';
+    }
+
+    function startPersoBridge() {
+        updateWizardProgress(1);
+        wizardBody.innerHTML = `
+            <div style="text-align: center; padding: var(--space-xl);">
+                <div class="spinner" style="width: 48px; height: 48px; border-width: 4px; margin: 0 auto var(--space-lg);"></div>
+                <div style="font-size: 1.1rem; margin-bottom: var(--space-sm);">Loading profile to phone...</div>
+                <div style="color: #6c757d;">Keep phone on reader until complete</div>
+            </div>
+        `;
+        
+        wizardAction.disabled = true;
+        wizardSkip.disabled = true;
+        
+        socket.emit('start_perso_bridge', {
+            card_image: appState.wizardState.cardImage,
+            reader_index: appState.wizardState.readerIndex,
+            action: 'start'
+        });
+    }
+
+    function showRemovePhoneStep(data) {
+        updateWizardProgress(1);
+        wizardIcon.textContent = '✅';
+        wizardTitle.textContent = 'Personalization Command Sent';
+        wizardSubtitle.textContent = data.card_image;
+        
+        wizardBody.innerHTML = `
+            <div class="wizard-step">
+                <div class="wizard-step-title">Personalization In Progress</div>
+                <div class="wizard-instructions" style="background: rgba(40, 167, 69, 0.1); border-color: var(--success);">
+                    <p><strong>✅ Profile loading command sent successfully!</strong></p>
+                    <p>PersoBridge is now loading the profile internally...</p>
+                    <ul>
+                        <li>PersoBridge will make HTTP call to Payment SDK</li>
+                        <li>This typically takes 10-30 seconds</li>
+                        <li><strong>Keep phone on reader</strong> - don't remove yet!</li>
+                        <li>Watch for notification on your phone</li>
+                    </ul>
+                </div>
+            </div>
+        `;
+        
+        wizardAction.textContent = 'Next';
+        wizardAction.disabled = false;
+        wizardAction.onclick = () => {
+            // This will trigger waiting for perso complete
+            wizardBody.innerHTML = `
+                <div style="text-align: center; padding: var(--space-xl);">
+                    <div class="spinner" style="width: 48px; height: 48px; border-width: 4px; margin: 0 auto var(--space-lg);"></div>
+                    <div style="font-size: 1.1rem; margin-bottom: var(--space-sm);">Waiting for personalization to complete...</div>
+                    <div style="color: #6c757d;">Check your phone for success notification</div>
+                </div>
+            `;
+            wizardAction.disabled = true;
+        };
+        wizardSkip.style.display = 'none';
+    }
+
+    // PersoBridge Modal Functions
+    let currentPersoBridgeCard = null;
+
+    function showPersoBridgeModal(cardImage, message) {
+        currentPersoBridgeCard = cardImage;
+        const modal = document.getElementById('persobridge-modal');
+        if (!modal) {
+            console.error('PersoBridge modal not found in DOM');
+            return;
+        }
+        
+        document.getElementById('pb-card-image').textContent = cardImage;
+        document.getElementById('pb-message').textContent = message || `Prepare to load card profile: ${cardImage}`;
+        document.getElementById('pb-status-icon').textContent = '⚠️';
+        
+        // Reset state - both display AND disabled states
+        document.getElementById('pb-progress').style.display = 'none';
+        document.getElementById('pb-result').style.display = 'none';
+        document.getElementById('pb-btn-start').style.display = 'inline-block';
+        document.getElementById('pb-btn-start').disabled = false;  // Reset disabled state
+        document.getElementById('pb-btn-skip').style.display = 'inline-block';
+        document.getElementById('pb-btn-skip').disabled = false;   // Reset disabled state
+        document.getElementById('pb-btn-close').style.display = 'none';
+        
+        // Reset progress bar
+        const progressFill = document.getElementById('pb-progress-fill');
+        if (progressFill) {
+            progressFill.style.width = '0%';
+            progressFill.style.backgroundColor = 'var(--primary)';
+        }
+        
+        modal.style.display = 'flex';
+    }
+
+    function closePersoBridgeModal() {
+        document.getElementById('persobridge-modal').style.display = 'none';
+    }
+
+    async function startPersoBridge() {
+        const readerIdx = parseInt(readerIndex.value || '0');
+        const cardImage = currentPersoBridgeCard;
+        
+        document.getElementById('pb-btn-start').disabled = true;
+        document.getElementById('pb-btn-skip').disabled = true;
+        document.getElementById('pb-progress').style.display = 'block';
+        document.getElementById('pb-status-icon').textContent = '⏳';
+        document.getElementById('pb-message').textContent = 'Sending SELECT and LOAD commands...';
+        
+        try {
+            // Call backend API to perform PersoBridge
+            const response = await fetch('/api/persobridge/load_profile', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reader_index: readerIdx, card_image: cardImage })
+            });
+            
+            const data = await response.json();
+            const progressFill = document.getElementById('pb-progress-fill');
+            const resultDiv = document.getElementById('pb-result');
+            
+            if (data.success) {
+                progressFill.style.width = '100%';
+                document.getElementById('pb-status-icon').textContent = '✅';
+                document.getElementById('pb-message').textContent = 'Profile loaded successfully!';
+                resultDiv.textContent = `SELECT: ${data.select.sw} | LOAD: ${data.load.sw}`;
+                resultDiv.className = 'result-section success';
+                resultDiv.style.display = 'block';
+                
+                // Notify backend to continue
+                socket.emit('start_perso_bridge', {
+                    card_image: cardImage,
+                    reader_index: readerIdx,
+                    action: 'start'
+                });
+                
+                // Auto-close modal after 1 second
+                setTimeout(() => {
+                    closePersoBridgeModal();
+                }, 1000);
+            } else {
+                progressFill.style.width = '50%';
+                progressFill.style.backgroundColor = 'var(--error)';
+                document.getElementById('pb-status-icon').textContent = '❌';
+                document.getElementById('pb-message').textContent = 'PersoBridge failed';
+                resultDiv.textContent = `Error: ${JSON.stringify(data)}`;
+                resultDiv.className = 'result-section error';
+                resultDiv.style.display = 'block';
+                
+                document.getElementById('pb-btn-start').disabled = false;
+                document.getElementById('pb-btn-skip').disabled = false;
+            }
+        } catch (error) {
+            document.getElementById('pb-status-icon').textContent = '❌';
+            document.getElementById('pb-message').textContent = 'Connection error';
+            const resultDiv = document.getElementById('pb-result');
+            resultDiv.textContent = error.message;
+            resultDiv.className = 'result-section error';
+            resultDiv.style.display = 'block';
+            
+            document.getElementById('pb-btn-start').disabled = false;
+            document.getElementById('pb-btn-skip').disabled = false;
+        }
+    }
+
+    function skipPersoBridge() {
+        socket.emit('start_perso_bridge', {
+            card_image: currentPersoBridgeCard,
+            action: 'skip'
+        });
+        closePersoBridgeModal();
+    }
+
+    function showPersoCompleteWizard(data) {
+        updateWizardProgress(2);
+        wizardIcon.textContent = '⏳';
+        wizardTitle.textContent = 'Confirm Personalization Complete';
+        wizardSubtitle.textContent = data.card_image;
+        
+        wizardBody.innerHTML = `
+            <div class="wizard-step">
+                <div class="wizard-step-title">Check Your Phone</div>
+                <div class="wizard-step-description" style="background: rgba(255, 193, 7, 0.1); padding: var(--space-md); border-radius: var(--radius-md); border-left: 4px solid var(--warning);">
+                    <p><strong>⏳ Personalization in progress on phone...</strong></p>
+                    <p>Please wait for the success notification on your phone screen.</p>
+                </div>
+            </div>
+            
+            <div class="wizard-step">
+                <div class="wizard-step-title">What to Look For</div>
+                <div class="wizard-instructions">
+                    <ul>
+                        <li>Look for notification: <strong>"Profile loaded successfully"</strong></li>
+                        <li>Or check PersoBridge app for confirmation</li>
+                        <li>Profile name should show: <code>${data.card_image}</code></li>
+                        <li>Once you see success, click "Personalization Complete" below</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div style="background: #f8f9fa; padding: var(--space-md); border-radius: var(--radius-md); margin-top: var(--space-md);">
+                <strong>⚠️ Note:</strong> If you don't see notification after 30 seconds, you can still proceed - 
+                the profile may have loaded in the background.
+            </div>
+        `;
+        
+        wizardAction.textContent = 'Personalization Complete';
+        wizardAction.disabled = false;
+        wizardAction.onclick = confirmPersoComplete;
+        wizardSkip.style.display = 'inline-block';
+        wizardSkip.textContent = 'Proceed Anyway';
+        wizardSkip.onclick = confirmPersoComplete;
+    }
+
+    function confirmPersoComplete() {
+        socket.emit('perso_complete', {
+            card_image: appState.wizardState.cardImage,
+            confirmed: true
+        });
+        
+        // Show device switch instructions (works for both one-phone and two-phone)
+        updateWizardProgress(2);
+        wizardIcon.textContent = '📱';
+        wizardTitle.textContent = 'Personalization Complete';
+        
+        wizardBody.innerHTML = `
+            <div class="wizard-step">
+                <div class="wizard-step-title" style="color: var(--success);">✅ Profile Loaded Successfully</div>
+                <div class="wizard-instructions" style="background: rgba(40, 167, 69, 0.1); border-color: var(--success); border-width: 2px;">
+                    <p><strong>The card profile has been loaded to the target device!</strong></p>
+                    <p>Choose your testing setup:</p>
+                </div>
+            </div>
+            
+            <div class="wizard-step">
+                <div class="wizard-step-title">🔹 Option 1: ONE Phone (Same Device)</div>
+                <div style="background: #f8f9fa; padding: var(--space-md); border-radius: var(--radius-md); margin-bottom: var(--space-md);">
+                    <p><strong>Using same phone for PersoBridge and Payment SDK:</strong></p>
+                    <ol style="margin: 0.5rem 0 0 1rem;">
+                        <li>Remove phone from reader</li>
+                        <li>Switch default NFC app to <strong>Payment SDK</strong></li>
+                        <li>Verify profile loaded in Payment SDK app</li>
+                        <li>Place phone back on reader</li>
+                        <li>Click "Ready to Test" below</li>
+                    </ol>
+                </div>
+            </div>
+            
+            <div class="wizard-step">
+                <div class="wizard-step-title">🔹 Option 2: TWO Phones (Recommended for iOS)</div>
+                <div style="background: #e7f3ff; padding: var(--space-md); border-radius: var(--radius-md);">
+                    <p><strong>Using different phone for testing:</strong></p>
+                    <ol style="margin: 0.5rem 0 0 1rem;">
+                        <li>Remove PersoBridge phone (Android) from reader</li>
+                        <li>Get your testing device (can be iOS or Android)</li>
+                        <li>Verify profile loaded in Payment SDK app on testing device</li>
+                        <li>Place testing device on reader</li>
+                        <li>Click "Ready to Test" below</li>
+                    </ol>
+                    <p style="margin-top: 0.5rem; color: #0066cc;"><strong>✨ Perfect for iOS SDK testing!</strong></p>
+                </div>
+            </div>
+            
+            <div style="background: #fff3cd; padding: var(--space-md); border-radius: var(--radius-md); margin-top: var(--space-md); border-left: 4px solid #ffc107;">
+                <strong>💡 How it works:</strong><br>
+                PersoBridge (Android phone) sent profile name via NFC → Made HTTP call to Payment SDK → 
+                Profile loaded on target device (same phone or different phone on network)
+            </div>
+        `;
+        
+        wizardAction.textContent = 'Ready to Test';
+        wizardAction.disabled = false;
+        wizardAction.onclick = () => {
+            closeWizard();
+            // Emit card_ready after user confirms
+            socket.emit('card_ready', {
+                card_image: appState.wizardState.cardImage
+            });
+            addToLog(`Testing device ready for ${appState.wizardState.cardImage}`, 'success');
+        };
+        wizardSkip.style.display = 'none';
+        
+        addToLog(`Personalization complete for ${appState.wizardState.cardImage}`, 'success');
+    }
+
+    function showCardReadyWizard(data) {
+        appState.wizardState.currentStep = 3;
+        updateWizardProgress(3);
+        
+        wizardIcon.textContent = '🚀';
+        wizardTitle.textContent = 'Prepare Testing Device';
+        wizardSubtitle.textContent = data.card_image;
+        
+        wizardBody.innerHTML = `
+            <div class="wizard-step">
+                <div class="wizard-step-title">Setup Complete - Ready for Testing</div>
+                <div class="wizard-instructions" style="background: rgba(40, 167, 69, 0.1); border-color: var(--success);">
+                    <p><strong>✅ Profile has been loaded to testing device!</strong></p>
+                    <p>Ensure your testing device is ready:</p>
+                </div>
+            </div>
+            
+            <div class="wizard-step">
+                <div class="wizard-step-title">📱 ONE Phone Setup</div>
+                <div style="background: #f8f9fa; padding: var(--space-md); border-radius: var(--radius-md); margin-bottom: var(--space-md);">
+                    <p><strong>If using SAME phone (switched from PersoBridge to Payment SDK):</strong></p>
+                    <ul style="margin: 0.5rem 0 0 1rem;">
+                        <li>Verify Payment SDK is now the default NFC app</li>
+                        <li>Verify profile <code>${data.card_image}</code> is loaded and active</li>
+                        <li>Phone is on the reader</li>
+                        <li>Click "Ready to Test" when all set</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="wizard-step">
+                <div class="wizard-step-title">📱📱 TWO Phone Setup</div>
+                <div style="background: #e7f3ff; padding: var(--space-md); border-radius: var(--radius-md);">
+                    <p><strong>If using DIFFERENT phone (Android PersoBridge → iOS/Android Payment SDK):</strong></p>
+                    <ul style="margin: 0.5rem 0 0 1rem;">
+                        <li>PersoBridge phone has been removed ✓</li>
+                        <li>Testing device (iOS or Android) with Payment SDK ready</li>
+                        <li>Verify profile <code>${data.card_image}</code> loaded in Payment SDK app</li>
+                        <li>Testing device is on the reader</li>
+                        <li>Click "Ready to Test" when all set</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div style="background: #fff3cd; padding: var(--space-md); border-radius: var(--radius-md); margin-top: var(--space-md); border-left: 4px solid #ffc107;">
+                <strong>⚠️ CRITICAL - Proper Device Positioning:</strong>
+                <ul style="margin: 0.5rem 0 0 1rem;">
+                    <li><strong>Place device FLAT and CENTERED</strong> on the reader</li>
+                    <li>Device must be <strong>completely still</strong> - no movement</li>
+                    <li>Keep device on reader for <strong>entire test duration</strong></li>
+                    <li>Platform will verify connection before starting tests</li>
+                    <li>You'll see "NFC connection verified" before tests begin</li>
+                </ul>
+                
+                <div style="margin-top: var(--space-md); padding: var(--space-sm); background: white; border-radius: var(--radius-sm); text-align: center;">
+                    <div style="font-weight: 600; margin-bottom: 0.5rem;">Correct Positioning:</div>
+                    <pre style="margin: 0; font-size: 0.75rem; line-height: 1.2;">
+    ┌─────────────────────┐
+    │                     │
+    │    📱 Phone/Card    │  ← Flat and centered
+    │                     │
+    └─────────────────────┘
+    ═══════════════════════
+         NFC Reader
+    ═══════════════════════
+                    </pre>
+                    <div style="margin-top: 0.5rem; font-size: 0.875rem; color: #6c757d;">
+                        <strong>Important:</strong> After clicking "Ready to Test", keep device still for 5-10 seconds while platform verifies connection
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        wizardAction.textContent = 'Ready to Test';
+        wizardAction.disabled = false;
+        wizardAction.onclick = confirmCardReady;
+        wizardSkip.style.display = 'none';
+        
+        wizardModal.style.display = 'flex';
+    }
+
+    function showRetryOptionsDialog(data) {
+        appState.wizardState.currentStep = 3;
+        updateWizardProgress(3);
+        
+        wizardIcon.textContent = '❌';
+        wizardTitle.textContent = 'NFC Connection Failed';
+        wizardSubtitle.textContent = data.card_image;
+        
+        const instructions = Array.isArray(data.instructions) ? data.instructions.join('<br>') : (data.message || 'Connection failed');
+        
+        wizardBody.innerHTML = `
+            <div class="wizard-step">
+                <div class="wizard-instructions" style="background: rgba(220, 53, 69, 0.1); border-color: var(--error);">
+                    <p><strong>⚠️ Testing device was not detected on the reader</strong></p>
+                </div>
+            </div>
+            
+            <div class="wizard-step" style="margin-top: var(--space-md);">
+                <div style="background: #f8f9fa; padding: var(--space-md); border-radius: var(--radius-md);">
+                    ${instructions}
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: var(--space-md); margin-top: var(--space-lg);">
+                <button class="btn btn-primary" style="flex: 1;" onclick="retryVerification()">
+                    🔄 Retry Verification
+                </button>
+                <button class="btn btn-warning" style="flex: 1;" onclick="redoPersoBridge()">
+                    ♻️ Redo PersoBridge
+                </button>
+                <button class="btn btn-danger" onclick="skipCardImage()">
+                    ⏭️ Skip
+                </button>
+            </div>
+        `;
+        
+        wizardAction.style.display = 'none';
+        wizardSkip.style.display = 'none';
+        wizardModal.style.display = 'flex';
+    }
+    
+    function retryVerification() {
+        addToLog('Retrying NFC verification...', 'info');
+        socket.emit('user_action', {
+            type: 'retry_decision',
+            card_image: appState.wizardState.cardImage,
+            action: 'retry'
+        });
+        closeWizard();
+    }
+    
+    function redoPersoBridge() {
+        addToLog('Redoing PersoBridge personalization...', 'warning');
+        socket.emit('user_action', {
+            type: 'retry_decision',
+            card_image: appState.wizardState.cardImage,
+            action: 'redo_perso'
+        });
+        closeWizard();
+    }
+    
+    function skipCardImage() {
+        addToLog(`Skipping tests for ${appState.wizardState.cardImage}`, 'warning');
+        socket.emit('user_action', {
+            type: 'retry_decision',
+            card_image: appState.wizardState.cardImage,
+            action: 'skip'
+        });
+        closeWizard();
+    }
+
+    function confirmCardReady() {
+        // Show loading state
+        wizardAction.disabled = true;
+        wizardAction.textContent = 'Verifying connection...';
+        
+        wizardBody.innerHTML = `
+            <div style="text-align: center; padding: var(--space-xl);">
+                <div class="spinner" style="width: 48px; height: 48px; border-width: 4px; margin: 0 auto var(--space-lg);"></div>
+                <div style="font-size: 1.1rem; margin-bottom: var(--space-sm);">Verifying NFC connection...</div>
+                <div style="color: #6c757d;">Platform is checking if testing device is responding</div>
+                <div style="color: #6c757d; margin-top: var(--space-sm);">Keep device still on reader</div>
+            </div>
+        `;
+        
+        socket.emit('card_ready', {
+            card_image: appState.wizardState.cardImage
+        });
+        
+        // Close wizard after brief delay to show verification message
+        setTimeout(() => {
+            closeWizard();
+        }, 1000);
+        
+        addToLog(`Testing device ready for ${appState.wizardState.cardImage}`, 'success');
+    }
+
+    function updateWizardProgress(step) {
+        const progressSteps = document.querySelectorAll('.wizard-progress-step');
+        progressSteps.forEach((el, index) => {
+            if (index <= step) {
+                el.classList.add('active');
+            } else {
+                el.classList.remove('active');
+            }
+        });
+    }
+
+    function closeWizard() {
+        wizardModal.style.display = 'none';
+        wizardAction.disabled = false;
+        wizardSkip.disabled = false;
+        
+        // Reset wizard state to prevent stale state issues
+        appState.wizardState = {
+            currentStep: 0,
+            cardImage: null,
+            readerIndex: null
+        };
+        
+        // Reset progress indicators
+        updateWizardProgress(0);
+    }
+    
+    // Close wizard on background click
+    wizardModal.addEventListener('click', (e) => {
+        if (e.target === wizardModal) {
+            closeWizard();
+        }
+    });
+</script>
+</body>
+</html>

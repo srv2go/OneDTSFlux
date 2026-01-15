@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Reader Test</title>
+</head>
+<body>
+    <h1>Simple Reader Loading Test</h1>
+    <div id="output" style="border: 1px solid black; padding: 20px; margin: 20px; font-family: monospace; white-space: pre-wrap;"></div>
+
+    <script>
+        const output = document.getElementById('output');
+
+        function log(msg) {
+            output.textContent += msg + '\n';
+            console.log(msg);
+        }
+
+        // Run immediately
+        log('Page loaded');
+        log('Attempting to fetch /api/readers...');
+
+        fetch('/api/readers')
+            .then(response => {
+                log('Got response, status: ' + response.status);
+                return response.json();
+            })
+            .then(data => {
+                log('Got JSON:');
+                log(JSON.stringify(data, null, 2));
+                
+                const select = document.querySelector('select') || document.createElement('select');
+                if (!document.querySelector('select')) {
+                    document.body.appendChild(select);
+                }
+                
+                data.readers.forEach((reader, i) => {
+                    const opt = document.createElement('option');
+                    opt.value = i;
+                    opt.text = reader.name;
+                    select.appendChild(opt);
+                    log('Added option: ' + reader.name);
+                });
+                
+                log('Done! Select now has ' + select.options.length + ' options');
+            })
+            .catch(err => {
+                log('ERROR: ' + err);
+                log(err.stack);
+            });
+    </script>
+</body>
+</html>

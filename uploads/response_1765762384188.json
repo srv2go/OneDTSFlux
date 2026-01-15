@@ -1,0 +1,73 @@
+{
+  "timestamp": "2025-12-15T01:33:04.187Z",
+  "command": "00A404000E325041592E5359532E444446303100",
+  "description": "Select PPSE",
+  "response": {
+    "formatted": "RAPDU : 6F47840E325041592E5359532E4444463031A535BF0C3261104F07A00000015230108701019F2A010661104F07A00000015240108701029F2A0106610C4F07A0000003241010870103\nLength : 73\nTag: 6F File Control Information (FCI) Template\nLength : 71\nValue: 840E325041592E5359532E4444463031A535BF0C3261104F07A00000015230108701019F2A010661104F07A00000015240108701029F2A0106610C4F07A0000003241010870103\n   Tag: 84 Dedicated File (DF) Name\n   Length : 14\n   Value: 325041592E5359532E4444463031\n   Tag: A5 File Control Information (FCI) Proprietary Template\n   Length : 53\n   Value: BF0C3261104F07A00000015230108701019F2A010661104F07A00000015240108701029F2A0106610C4F07A0000003241010870103\n      Tag: BF0C File Control Information (FCI) Issuer Discretionary Data\n      Length : 50\n      Value: 61104F07A00000015230108701019F2A010661104F07A00000015240108701029F2A0106610C4F07A0000003241010870103\n         Tag: 61 Application Template\n         Length : 12\n         Value: 4F07A0000003241010870103\n            Tag: 4F Application Identifier (AID)\n            Length : 7\n            Value: A0000003241010\n            Tag: 87 Application Priority Indicator\n            Length : 1\n            Value: 03\n            byte 1 bit 8 = 0 Application may be selected without confirmation by the cardholder\n           bit 7-5 = 000 RFU\n           bit 4-1 = 0011 Order in which the application is to be listed or selected, ranging from 1–15, with 1 being highest priority\n",
+    "parsed": {
+      "6F": {
+        "length": 71,
+        "name": "File Control Information (FCI) Template",
+        "nested": {
+          "84": {
+            "length": 14,
+            "name": "Dedicated File (DF) Name",
+            "nested": {},
+            "parsed_value": "325041592E5359532E4444463031",
+            "value": "325041592E5359532E4444463031"
+          },
+          "A5": {
+            "length": 53,
+            "name": "File Control Information (FCI) Proprietary Template",
+            "nested": {
+              "BF0C": {
+                "length": 50,
+                "name": "File Control Information (FCI) Issuer Discretionary Data",
+                "nested": {
+                  "61": {
+                    "length": 12,
+                    "name": "Application Template",
+                    "nested": {
+                      "87": {
+                        "length": 1,
+                        "name": "Application Priority Indicator",
+                        "nested": {},
+                        "parsed_value": "byte 1 bit 8 = 0 Application may be selected without confirmation by the cardholder\n           bit 7-5 = 000 RFU\n           bit 4-1 = 0011 Order in which the application is to be listed or selected, ranging from 1–15, with 1 being highest priority",
+                        "value": "03"
+                      },
+                      "4F": {
+                        "length": 7,
+                        "name": "Application Identifier (AID)",
+                        "nested": {},
+                        "parsed_value": "A0000003241010",
+                        "value": "A0000003241010"
+                      }
+                    },
+                    "parsed_value": "4F07A0000003241010870103",
+                    "value": "4F07A0000003241010870103"
+                  }
+                },
+                "parsed_value": "61104F07A00000015230108701019F2A010661104F07A00000015240108701029F2A0106610C4F07A0000003241010870103",
+                "value": "61104F07A00000015230108701019F2A010661104F07A00000015240108701029F2A0106610C4F07A0000003241010870103"
+              }
+            },
+            "parsed_value": "BF0C3261104F07A00000015230108701019F2A010661104F07A00000015240108701029F2A0106610C4F07A0000003241010870103",
+            "value": "BF0C3261104F07A00000015230108701019F2A010661104F07A00000015240108701029F2A0106610C4F07A0000003241010870103"
+          }
+        },
+        "parsed_value": "840E325041592E5359532E4444463031A535BF0C3261104F07A00000015230108701019F2A010661104F07A00000015240108701029F2A0106610C4F07A0000003241010870103",
+        "value": "840E325041592E5359532E4444463031A535BF0C3261104F07A00000015230108701019F2A010661104F07A00000015240108701029F2A0106610C4F07A0000003241010870103"
+      }
+    },
+    "raw": {
+      "data": "6F 47 84 0E 32 50 41 59 2E 53 59 53 2E 44 44 46 30 31 A5 35 BF 0C 32 61 10 4F 07 A0 00 00 01 52 30 10 87 01 01 9F 2A 01 06 61 10 4F 07 A0 00 00 01 52 40 10 87 01 02 9F 2A 01 06 61 0C 4F 07 A0 00 00 03 24 10 10 87 01 03",
+      "raw": "6F 47 84 0E 32 50 41 59 2E 53 59 53 2E 44 44 46 30 31 A5 35 BF 0C 32 61 10 4F 07 A0 00 00 01 52 30 10 87 01 01 9F 2A 01 06 61 10 4F 07 A0 00 00 01 52 40 10 87 01 02 9F 2A 01 06 61 0C 4F 07 A0 00 00 03 24 10 10 87 01 03 90 00",
+      "sw": "9000",
+      "sw_desc": "Success"
+    },
+    "status_word": {
+      "code": "9000",
+      "description": "Success"
+    }
+  }
+}

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Command Explorer - OneDTS SpectraSim</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        .manual-container { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg); height: calc(100vh - 200px); }
+        .command-panel, .response-panel { background: white; border-radius: var(--radius-lg); padding: var(--space-lg); box-shadow: var(--shadow-md); display: flex; flex-direction: column; overflow-y: auto; }
+        .preset-commands { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-sm); margin-bottom: var(--space-lg); }
+        .preset-btn { padding: var(--space-sm); background: white; border: 1px solid #e9ecef; border-radius: var(--radius-md); cursor: pointer; text-align: left; transition: all 0.2s ease; font-family: var(--font-mono); font-size: 0.75rem; }
+        .preset-btn:hover { border-color: var(--secondary); background: rgba(0, 212, 255, 0.05); }
+        #apdu-command { min-height: 120px; font-size: 0.875rem; font-family: var(--font-mono); line-height: 1.6; resize: vertical; padding: var(--space-md); }
+        .command-history { max-height: 300px !important; overflow-y: auto; flex-shrink: 0; }
+        .response-section { max-height: 250px !important; flex-shrink: 0; overflow-y: auto; background: #1e1e1e; color: #00ff00; border-radius: var(--radius-md); padding: var(--space-md); font-family: var(--font-mono); font-size: 0.875rem; white-space: pre-wrap; margin-bottom: var(--space-md); }
+        .response-section::-webkit-scrollbar { width: 8px; }
+        .response-section::-webkit-scrollbar-track { background: #2a2a2a; }
+        .response-section::-webkit-scrollbar-thumb { background: var(--secondary); border-radius: 4px; }
+        .history-item { padding: var(--space-sm); border-bottom: 1px solid #e9ecef; cursor: pointer; }
+        .history-item:hover { background: #f8f9fa; }
+        .status-success { background: rgba(40, 167, 69, 0.1); color: var(--success); }
+        .status-error { background: rgba(220, 53, 69, 0.1); color: var(--error); }
+        .response-panel h3 { margin-top: var(--space-md); margin-bottom: var(--space-sm); font-size: 0.9rem; font-weight: 600; }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <header class="app-header">
+        <div class="header-background"><div class="grid-pattern"></div><div class="gradient-overlay"></div></div>
+        <div class="header-content">
+            <h1 class="app-title">APDU Command Explorer</h1>
+            <p class="app-subtitle">Explore and simulate APDU command sequences</p>
+        </div>
+    </header>
+
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="/" class="nav-item">Dashboard</a>
+            <a href="/campaign" class="nav-item">Simulation Campaign</a>
+            <a href="/manual" class="nav-item active">Command Explorer</a>
+            <a href="/inapp" class="nav-item">SDK Sandbox</a>
+            <a href="/results" class="nav-item">Results</a>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="manual-container">
+            <!-- Left: Command Panel -->
+            <div class="command-panel">
+                <h2 class="card-title">Command Builder</h2>
+
+                <div class="form-group">
+                    <label for="reader-index">Select Reader</label>
+                    <select id="reader-index"><option>Loading readers...</option></select>
+                </div>
+
+                <div style="background:#f8f9fa; border-radius:var(--radius-md); padding:var(--space-lg);">
+                    <h3>Preset Commands</h3>
+                    <div class="preset-commands">
+                        <button class="preset-btn" data-apdu="00A404000E325041592E5359532E444446303100" data-desc="Select PPSE">
+                            Select PPSE<br>00 A4 04 00 0E 32 50 41 59 2E 53 59 53 2E 44 44 46 30 31 00
+                        </button>
+                        <button class="preset-btn" data-apdu="00A4040007A000000004101000" data-desc="Select AID (Generic)">
+                            Select AID (Generic)<br>00 A4 04 00 07 A0 00 00 00 04 10 10 00
+                        </button>
+                        <button class="preset-btn" data-apdu="80A8000002830000" data-desc="Get Processing Options (GPO)">
+                            Get Processing Options<br>80 A8 00 00 02 83 00 00
+                        </button>
+                        <button class="preset-btn" data-apdu="00B2010C00" data-desc="Read Record (SFI 1, Record 1)">
+                            Read Record (Current)<br>00 B2 01 0C 00
+                        </button>
+                        <button class="preset-btn" data-apdu="00B28B1700" data-desc="Read Transaction Log (SFI 11)">
+                            Read Transaction Log (SFI 11)<br>00 B2 8B 17 00
+                        </button>
+                        <button class="preset-btn" data-apdu="80CA9F3600" data-desc="Get Application Transaction Counter">
+                            Get ATC<br>80 CA 9F 36 00
+                        </button>
+                    </div>
+
+                    <h3>Custom APDU</h3>
+                    <div class="form-group">
+                        <label for="command-description">Description (optional)</label>
+                        <input type="text" id="command-description" placeholder="e.g., Read Record SFI 2">
+                    </div>
+                    <textarea id="apdu-command" placeholder="Enter APDU in hex (spaces optional)"></textarea>
+                    <div class="btn-group" style="margin-top:var(--space-md);">
+                        <button class="btn btn-primary" id="send-apdu">Send APDU</button>
+                        <button class="btn btn-secondary" id="clear-command">Clear</button>
+                    </div>
+                </div>
+
+                <h2 class="card-title" style="margin-top:var(--space-lg);">Command History</h2>
+                <div class="command-history" id="command-history" style="min-height:300px; max-height:500px; overflow-y:auto; border:2px solid #495057; border-radius:var(--radius-md); padding:var(--space-md); background:#f8f9fa;">
+                    <div style="color:#6c757d; text-align:center; padding:2rem;">No commands sent yet</div>
+                </div>
+            </div>
+
+            <!-- Right: Response Panel -->
+            <div class="response-panel">
+                <h2 class="card-title">Response Analysis</h2>
+                <div style="display:flex; justify-content:space-between; margin-bottom:var(--space-md);">
+                    <div><strong>Timestamp:</strong> <span id="response-timestamp">-</span></div>
+                    <div><strong>Status:</strong> <span id="response-status" class="response-status">Ready</span></div>
+                </div>
+
+                <h3>Raw Response (Hex + SW)</h3>
+                <div class="response-section" id="raw-response">No response yet</div>
+
+                <h3>TLV Parsed</h3>
+                <div class="response-section" id="tlv-parsed">No TLV data</div>
+
+                <div class="btn-group" style="margin-top:var(--space-md);">
+                    <button class="btn btn-primary" id="export-response" disabled>Export JSON</button>
+                    <button class="btn btn-danger" id="clear-response">Clear</button>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    const state = {
+        readers: [],
+        history: JSON.parse(localStorage.getItem('emv_manual_history') || '[]'),
+        currentResponse: null
+    };
+
+    // DOM Elements
+    const els = {
+        readerSelect: document.getElementById('reader-index'),
+        apduInput: document.getElementById('apdu-command'),
+        descInput: document.getElementById('command-description'),
+        sendBtn: document.getElementById('send-apdu'),
+        clearCmdBtn: document.getElementById('clear-command'),
+        historyEl: document.getElementById('command-history'),
+        rawResp: document.getElementById('raw-response'),
+        tlvResp: document.getElementById('tlv-parsed'),
+        timestamp: document.getElementById('response-timestamp'),
+        status: document.getElementById('response-status'),
+        exportBtn: document.getElementById('export-response'),
+        clearRespBtn: document.getElementById('clear-response')
+    };
+
+    // Load readers
+    async function loadReaders() {
+        try {
+            const res = await fetch('/api/readers');
+            const data = await res.json();
+            state.readers = data.readers || [];
+            els.readerSelect.innerHTML = state.readers.length === 0
+                ? '<option>No readers found</option>'
+                : state.readers.map((r, i) => `<option value="${i}">${r.name} ${r.card_present ? '• Card' : ''}</option>`).join('');
+        } catch (e) {
+            els.readerSelect.innerHTML = '<option>Error loading readers</option>';
+        }
+    }
+
+    // Load & render history
+    function renderHistory() {
+        if (state.history.length === 0) {
+            els.historyEl.innerHTML = '<div style="color:#6c757d; text-align:center; padding:2rem;">No commands sent yet</div>';
+            return;
+        }
+        els.historyEl.innerHTML = state.history.map((h, i) => `
+            <div class="history-item" data-index="${i}" style="padding:var(--space-sm); border-bottom:1px solid #eee; cursor:pointer; background:#fff; margin-bottom:4px; border-radius:4px;">
+                <div style="font-weight:600; font-size:0.9rem; color:#1a1a2e;">${h.desc || 'Custom Command'}</div>
+                <div style="font-family:monospace; font-size:0.85rem; color:#333; background:#f8f9fa; padding:4px 8px; border-radius:4px; margin:4px 0; word-break:break-all;">${h.cmd}</div>
+                <div style="font-size:0.8rem; color:${h.success?'#28a745':'#dc3545'}; font-weight:500;">${h.sw} • ${new Date(h.ts).toLocaleTimeString()}</div>
+            </div>
+        `).join('');
+
+        document.querySelectorAll('.history-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const idx = item.dataset.index;
+                const h = state.history[idx];
+                els.apduInput.value = h.cmd;
+                els.descInput.value = h.desc || '';
+                displayResponse(h.response);
+            });
+        });
+    }
+
+    function saveHistory() {
+        localStorage.setItem('emv_manual_history', JSON.stringify(state.history.slice(-100)));
+    }
+
+    function displayResponse(data) {
+        const ts = new Date().toLocaleString();
+        els.timestamp.textContent = ts;
+        const sw = data.status_word?.code || data.sw || '????';
+        const desc = data.status_word?.description || '';
+        els.status.textContent = `${sw} - ${desc}`;
+        els.status.className = sw === '9000' ? 'response-status status-success' : 'response-status status-error';
+
+        els.rawResp.textContent = JSON.stringify(data.raw || data, null, 2);
+        els.tlvResp.textContent = data.formatted || 'No TLV parsed';
+
+        els.exportBtn.disabled = false;
+        state.currentResponse = data;
+    }
+
+    async function sendApdu() {
+        const readerIdx = els.readerSelect.value;
+        if (readerIdx === '') return alert('Please select a reader');
+        let cmd = els.apduInput.value.trim().replace(/\s/g, '').toUpperCase();
+        if (!cmd) return alert('Enter an APDU command');
+        if (!/^[0-9A-F]+$/.test(cmd)) return alert('Invalid hex characters');
+        if (cmd.length % 2 !== 0) return alert('APDU must have even length');
+
+        els.sendBtn.disabled = true;
+        try {
+            const res = await fetch('/api/send_apdu', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ reader_index: parseInt(readerIdx), apdu: cmd })
+            });
+            const data = await res.json();
+
+            displayResponse(data);
+
+            const entry = {
+                cmd,
+                desc: els.descInput.value.trim() || 'Custom APDU',
+                sw: data.status_word?.code || '??',
+                success: data.status_word?.code === '9000',
+                ts: Date.now(),
+                response: data
+            };
+            state.history.push(entry);
+            saveHistory();
+            renderHistory();
+
+        } catch (e) {
+            alert('Error: ' + e.message);
+        } finally {
+            els.sendBtn.disabled = false;
+        }
+    }
+
+    // Event Listeners
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            els.apduInput.value = btn.dataset.apdu;
+            els.descInput.value = btn.dataset.desc;
+        });
+    });
+
+    els.sendBtn.addEventListener('click', sendApdu);
+    els.clearCmdBtn.addEventListener('click', () => { els.apduInput.value = ''; els.descInput.value = ''; });
+    els.clearRespBtn.addEventListener('click', () => {
+        els.rawResp.textContent = 'No response yet';
+        els.tlvResp.textContent = 'No TLV data';
+        els.timestamp.textContent = '-';
+        els.status.textContent = 'Ready';
+        els.status.className = 'response-status';
+        els.exportBtn.disabled = true;
+    });
+    els.exportBtn.addEventListener('click', () => {
+        if (!state.currentResponse) return;
+        const blob = new Blob([JSON.stringify({
+            timestamp: new Date().toISOString(),
+            command: els.apduInput.value,
+            description: els.descInput.value,
+            response: state.currentResponse
+        }, null, 2)], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `response_${Date.now()}.json`; a.click();
+        URL.revokeObjectURL(url);
+    });
+
+    // Init
+    loadReaders();
+    renderHistory();
+</script>
+</body>
+</html>

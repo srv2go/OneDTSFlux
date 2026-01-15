@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Reader Loading</title>
+</head>
+<body>
+    <h1>Test Reader Loading</h1>
+    <button id="load-btn">Load Readers</button>
+    <select id="reader-select">
+        <option value="">Select Reader...</option>
+    </select>
+    <div id="debug-output" style="border: 1px solid black; padding: 10px; margin-top: 20px; white-space: pre-wrap; font-family: monospace;"></div>
+
+    <script>
+        const readerSelect = document.getElementById('reader-select');
+        const loadBtn = document.getElementById('load-btn');
+        const debugOutput = document.getElementById('debug-output');
+
+        function log(msg) {
+            console.log(msg);
+            debugOutput.textContent += msg + '\n';
+        }
+
+        loadBtn.addEventListener('click', async function() {
+            log('Button clicked, loading readers...');
+            log('readerSelect element: ' + (readerSelect ? 'FOUND' : 'NOT FOUND'));
+            
+            try {
+                log('Fetching /api/readers...');
+                const response = await fetch('/api/readers');
+                log('Response status: ' + response.status);
+                
+                const data = await response.json();
+                log('Response data: ' + JSON.stringify(data, null, 2));
+                
+                if (!data.readers) {
+                    log('ERROR: No readers field in response');
+                    return;
+                }
+                
+                log('Clearing existing options...');
+                readerSelect.innerHTML = '<option value="">Select Reader...</option>';
+                log('Options after clear: ' + readerSelect.options.length);
+                
+                log('Adding ' + data.readers.length + ' readers...');
+                data.readers.forEach((reader, index) => {
+                    log('  Creating option for reader: ' + reader.name);
+                    const option = document.createElement('option');
+                    option.value = index;
+                    option.textContent = reader.name;
+                    readerSelect.appendChild(option);
+                    log('    Option added, total options now: ' + readerSelect.options.length);
+                });
+                
+                log('DONE. Final options: ' + readerSelect.options.length);
+                
+            } catch (error) {
+                log('ERROR: ' + error.message);
+                log(error.stack);
+            }
+        });
+
+        // Auto-load on page load
+        window.addEventListener('DOMContentLoaded', function() {
+            log('DOMContentLoaded fired');
+            log('readerSelect: ' + (readerSelect ? 'FOUND' : 'NOT FOUND'));
+            loadBtn.click();
+        });
+    </script>
+</body>
+</html>

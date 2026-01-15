@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SDK Sandbox - OneDTS SpectraSim</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        .inapp-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-lg);
+            height: calc(100vh - 200px);
+        }
+
+        .config-panel {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .results-panel {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-section {
+            margin-bottom: var(--space-lg);
+            padding: var(--space-md);
+            background: #f8f9fa;
+            border-radius: var(--radius-md);
+        }
+
+        .form-section h4 {
+            margin-bottom: var(--space-md);
+            color: var(--primary);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-md);
+            margin-bottom: var(--space-md);
+        }
+
+        .form-group {
+            margin-bottom: var(--space-md);
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            margin: 0;
+        }
+
+        .response-display {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-lg);
+        }
+
+        .response-section {
+            background: #f8f9fa;
+            border-radius: var(--radius-md);
+            padding: var(--space-md);
+        }
+
+        .response-section h4 {
+            margin-bottom: var(--space-md);
+        }
+
+        .json-view {
+            background: var(--primary);
+            color: #00ff00;
+            font-family: var(--font-mono);
+            padding: var(--space-md);
+            border-radius: var(--radius-md);
+            max-height: 300px;
+            overflow-y: auto;
+            font-size: 0.875rem;
+        }
+
+        .validation-results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: var(--space-sm);
+            margin-top: var(--space-md);
+        }
+
+        .validation-item {
+            text-align: center;
+            padding: var(--space-sm);
+            background: white;
+            border-radius: var(--radius-sm);
+        }
+
+        .validation-valid {
+            border-left: 4px solid var(--success);
+        }
+
+        .validation-invalid {
+            border-left: 4px solid var(--error);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: var(--space-sm);
+            margin-top: var(--space-lg);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: var(--primary);
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: var(--space-sm);
+        }
+
+        .status-connected {
+            background: var(--success);
+        }
+
+        .status-disconnected {
+            background: var(--error);
+        }
+
+        .status-testing {
+            background: var(--warning);
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+        <div class="header-background">
+            <div class="grid-pattern"></div>
+            <div class="gradient-overlay"></div>
+        </div>
+        <div class="header-content">
+            <h1 class="app-title">SDK Sandbox</h1>
+            <p class="app-subtitle">Test merchant-initiated transactions and cryptogram generation</p>
+        </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="main-nav">
+        <div class="nav-container">
+            <a href="/" class="nav-item">Dashboard</a>
+            <a href="/campaign" class="nav-item">Simulation Campaign</a>
+            <a href="/manual" class="nav-item">Command Explorer</a>
+            <a href="/inapp" class="nav-item active">SDK Sandbox</a>
+            <a href="/results" class="nav-item">Results</a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="inapp-container">
+            <!-- Configuration Panel -->
+            <div class="config-panel">
+                <h2 class="card-title">Transaction Configuration</h2>
+
+                <!-- API Configuration -->
+                <div class="form-section">
+                    <h4>API Configuration</h4>
+                    <div class="form-group">
+                        <label class="form-label">Endpoint URL</label>
+                        <input type="text" id="endpoint-url" class="form-input"
+                               placeholder="https://api.payment.com/v1/transaction"
+                               value="https://api.testpayment.com/v1/transaction">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">API Format</label>
+                            <select id="api-format" class="form-input">
+                                <option value="json">JSON</option>
+                                <option value="tlv">TLV</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">API Key</label>
+                            <input type="password" id="api-key" class="form-input"
+                                   placeholder="Enter API key" value="test_api_key_2024">
+                        </div>
+                    </div>
+                    <div class="btn-group">
+                        <button id="test-connection" class="btn btn-primary">
+                            Test Connection
+                        </button>
+                        <span id="connection-status" style="display: flex; align-items: center;">
+                                <span class="status-indicator status-disconnected"></span>
+                                Not Connected
+                            </span>
+                    </div>
+                </div>
+
+                <!-- Transaction Details -->
+                <div class="form-section">
+                    <h4>Transaction Details</h4>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Amount</label>
+                            <input type="number" id="transaction-amount" class="form-input"
+                                   step="0.01" min="0.01" value="100.00">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Currency</label>
+                            <select id="transaction-currency" class="form-input">
+                                <option value="USD">USD</option>
+                                <option value="EUR">EUR</option>
+                                <option value="GBP">GBP</option>
+                                <option value="JPY">JPY</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Merchant ID</label>
+                            <input type="text" id="merchant-id" class="form-input"
+                                   value="TEST_MERCHANT_001">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Transaction Type</label>
+                            <select id="transaction-type" class="form-input">
+                                <option value="purchase">Purchase</option>
+                                <option value="refund">Refund</option>
+                                <option value="authorization">Authorization</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3DS Configuration -->
+                <div class="form-section">
+                    <h4>3DS Authentication</h4>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="enable-3ds">
+                        <label for="enable-3ds">Enable 3DS Authentication</label>
+                    </div>
+                    <div id="3ds-fields" style="display: none; margin-top: var(--space-md);">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">PAN (Card Number)</label>
+                                <input type="text" id="card-pan" class="form-input"
+                                       placeholder="4111111111111111">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Expiry Date</label>
+                                <input type="text" id="card-expiry" class="form-input"
+                                       placeholder="1225" maxlength="4">
+                            </div>
+                        </div>
+                        <button id="generate-3ds" class="btn btn-warning">
+                            Generate 3DS Cryptogram
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="btn-group" style="margin-top: auto;">
+                    <button id="execute-transaction" class="btn btn-primary" style="flex: 1;">
+                        Execute Transaction
+                    </button>
+                    <button id="clear-form" class="btn">
+                        Clear
+                    </button>
+                </div>
+            </div>
+
+            <!-- Results Panel -->
+            <div class="results-panel">
+                <h2 class="card-title">Transaction Results</h2>
+
+                <div class="response-display">
+                    <!-- Transaction Status -->
+                    <div class="response-section">
+                        <h4>Transaction Status</h4>
+                        <div id="transaction-status" class="json-view">
+                            No transaction executed
+                        </div>
+                    </div>
+
+                    <!-- Cryptogram Analysis -->
+                    <div class="response-section">
+                        <h4>Cryptogram Analysis</h4>
+                        <div id="cryptogram-analysis" class="json-view">
+                            No cryptogram data available
+                        </div>
+                    </div>
+
+                    <!-- Validation Results -->
+                    <div class="response-section">
+                        <h4>Validation Results</h4>
+                        <div id="validation-results" class="validation-results">
+                            <div class="validation-item validation-invalid">
+                                <div>Format</div>
+                                <strong>Invalid</strong>
+                            </div>
+                            <div class="validation-item validation-invalid">
+                                <div>Length</div>
+                                <strong>Invalid</strong>
+                            </div>
+                            <div class="validation-item validation-invalid">
+                                <div>Algorithm</div>
+                                <strong>Invalid</strong>
+                            </div>
+                            <div class="validation-item validation-invalid">
+                                <div>Checksum</div>
+                                <strong>Invalid</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Raw Response -->
+                    <div class="response-section">
+                        <h4>Raw Response</h4>
+                        <div id="raw-response" class="json-view">
+                            No response data available
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Scripts -->
+<script>
+    // Global state
+    let appState = {
+        connectionStatus: 'disconnected',
+        currentTransaction: null,
+        currentCryptogram: null
+    };
+
+    // DOM elements
+    const endpointUrl = document.getElementById('endpoint-url');
+    const apiFormat = document.getElementById('api-format');
+    const apiKey = document.getElementById('api-key');
+    const testConnectionBtn = document.getElementById('test-connection');
+    const connectionStatus = document.getElementById('connection-status');
+    const transactionAmount = document.getElementById('transaction-amount');
+    const transactionCurrency = document.getElementById('transaction-currency');
+    const merchantId = document.getElementById('merchant-id');
+    const transactionType = document.getElementById('transaction-type');
+    const enable3ds = document.getElementById('enable-3ds');
+    const threeDsFields = document.getElementById('3ds-fields');
+    const cardPan = document.getElementById('card-pan');
+    const cardExpiry = document.getElementById('card-expiry');
+    const generate3dsBtn = document.getElementById('generate-3ds');
+    const executeTransactionBtn = document.getElementById('execute-transaction');
+    const clearFormBtn = document.getElementById('clear-form');
+    const transactionStatus = document.getElementById('transaction-status');
+    const cryptogramAnalysis = document.getElementById('cryptogram-analysis');
+    const validationResults = document.getElementById('validation-results');
+    const rawResponse = document.getElementById('raw-response');
+
+    // Initialize application
+    document.addEventListener('DOMContentLoaded', function() {
+        setupEventListeners();
+    });
+
+    function setupEventListeners() {
+        testConnectionBtn.addEventListener('click', testConnection);
+        enable3ds.addEventListener('change', toggle3dsFields);
+        generate3dsBtn.addEventListener('click', generate3dsCryptogram);
+        executeTransactionBtn.addEventListener('click', executeTransaction);
+        clearFormBtn.addEventListener('click', clearForm);
+    }
+
+    async function testConnection() {
+        try {
+            updateConnectionStatus('testing', 'Testing connection...');
+
+            const response = await fetch('/api/inapp/test_connection', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    endpoint_url: endpointUrl.value
+                })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                updateConnectionStatus('connected', `Connected (${result.response_time}s)`);
+            } else {
+                updateConnectionStatus('disconnected', `Failed: ${result.error}`);
+            }
+
+        } catch (error) {
+            updateConnectionStatus('disconnected', `Error: ${error.message}`);
+        }
+    }
+
+    function updateConnectionStatus(status, message) {
+        appState.connectionStatus = status;
+
+        const indicator = connectionStatus.querySelector('.status-indicator');
+        indicator.className = `status-indicator status-${status}`;
+        connectionStatus.innerHTML = `<span class="status-indicator status-${status}"></span>${message}`;
+    }
+
+    function toggle3dsFields() {
+        threeDsFields.style.display = enable3ds.checked ? 'block' : 'none';
+    }
+
+    async function generate3dsCryptogram() {
+        try {
+            if (!cardPan.value || !cardExpiry.value) {
+                alert('Please enter PAN and expiry date for 3DS');
+                return;
+            }
+
+            generate3dsBtn.disabled = true;
+            generate3dsBtn.textContent = 'Generating...';
+
+            const response = await fetch('/api/inapp/generate_3ds', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    transaction: {
+                        pan: cardPan.value,
+                        amount: transactionAmount.value,
+                        currency: transactionCurrency.value,
+                        card_expiry: cardExpiry.value
+                    }
+                })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                appState.currentCryptogram = result.cryptogram;
+                displayCryptogramResult(result);
+            } else {
+                alert(`3DS generation failed: ${result.error}`);
+            }
+
+        } catch (error) {
+            alert(`3DS generation error: ${error.message}`);
+        } finally {
+            generate3dsBtn.disabled = false;
+            generate3dsBtn.textContent = 'Generate 3DS Cryptogram';
+        }
+    }
+
+    async function executeTransaction() {
+        try {
+            if (appState.connectionStatus !== 'connected') {
+                alert('Please test connection first');
+                return;
+            }
+
+            executeTransactionBtn.disabled = true;
+            executeTransactionBtn.textContent = 'Processing...';
+
+            const transactionData = {
+                endpoint_url: endpointUrl.value,
+                api_format: apiFormat.value,
+                api_key: apiKey.value,
+                amount: parseFloat(transactionAmount.value),
+                currency: transactionCurrency.value,
+                merchant_id: merchantId.value,
+                transaction_type: transactionType.value,
+                use_3ds: enable3ds.checked
+            };
+
+            // Add 3DS data if enabled
+            if (enable3ds.checked && appState.currentCryptogram) {
+                transactionData.cryptogram = appState.currentCryptogram;
+            }
+
+            const response = await fetch('/api/inapp_transaction', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    transaction: transactionData
+                })
+            });
+
+            const result = await response.json();
+            displayTransactionResult(result);
+
+        } catch (error) {
+            displayTransactionResult({
+                success: false,
+                error: error.message
+            });
+        } finally {
+            executeTransactionBtn.disabled = false;
+            executeTransactionBtn.textContent = 'Execute Transaction';
+        }
+    }
+
+    function displayTransactionResult(result) {
+        appState.currentTransaction = result;
+
+        // Display transaction status
+        transactionStatus.textContent = JSON.stringify(result, null, 2);
+
+        // Display cryptogram analysis
+        if (result.cryptogram_analysis) {
+            cryptogramAnalysis.textContent = JSON.stringify(result.cryptogram_analysis, null, 2);
+        }
+
+        // Display raw response
+        if (result.response) {
+            rawResponse.textContent = JSON.stringify(result.response, null, 2);
+        }
+
+        // Update validation results
+        if (result.validation) {
+            updateValidationResults(result.validation);
+        }
+    }
+
+    function displayCryptogramResult(result) {
+        cryptogramAnalysis.textContent = JSON.stringify(result, null, 2);
+
+        // Validate the generated cryptogram
+        if (result.cryptogram) {
+            validateCryptogram(result.cryptogram);
+        }
+    }
+
+    async function validateCryptogram(cryptogram) {
+        try {
+            const response = await fetch('/api/inapp/validate_cryptogram', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    cryptogram: cryptogram,
+                    transaction_data: appState.currentTransaction
+                })
+            });
+
+            const result = await response.json();
+            updateValidationResults(result);
+
+        } catch (error) {
+            console.error('Validation error:', error);
+        }
+    }
+
+    function updateValidationResults(validation) {
+        const items = validationResults.querySelectorAll('.validation-item');
+
+        items[0].innerHTML = `<div>Format</div><strong>${validation.format_valid ? 'Valid' : 'Invalid'}</strong>`;
+        items[0].className = `validation-item ${validation.format_valid ? 'validation-valid' : 'validation-invalid'}`;
+
+        items[1].innerHTML = `<div>Length</div><strong>${validation.length_valid ? 'Valid' : 'Invalid'}</strong>`;
+        items[1].className = `validation-item ${validation.length_valid ? 'validation-valid' : 'validation-invalid'}`;
+
+        items[2].innerHTML = `<div>Algorithm</div><strong>${validation.algorithm_supported ? 'Supported' : 'Unsupported'}</strong>`;
+        items[2].className = `validation-item ${validation.algorithm_supported ? 'validation-valid' : 'validation-invalid'}`;
+
+        items[3].innerHTML = `<div>Checksum</div><strong>${validation.checksum_valid ? 'Valid' : 'Invalid'}</strong>`;
+        items[3].className = `validation-item ${validation.checksum_valid ? 'validation-valid' : 'validation-invalid'}`;
+    }
+
+    function clearForm() {
+        // Reset form fields
+        endpointUrl.value = 'https://api.testpayment.com/v1/transaction';
+        apiFormat.value = 'json';
+        apiKey.value = 'test_api_key_2024';
+        transactionAmount.value = '100.00';
+        transactionCurrency.value = 'USD';
+        merchantId.value = 'TEST_MERCHANT_001';
+        transactionType.value = 'purchase';
+        enable3ds.checked = false;
+        toggle3dsFields();
+        cardPan.value = '';
+        cardExpiry.value = '';
+
+        // Clear results
+        transactionStatus.textContent = 'No transaction executed';
+        cryptogramAnalysis.textContent = 'No cryptogram data available';
+        rawResponse.textContent = 'No response data available';
+        updateConnectionStatus('disconnected', 'Not Connected');
+
+        appState.currentTransaction = null;
+        appState.currentCryptogram = null;
+    }
+</script>
+</script>
+<script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>
